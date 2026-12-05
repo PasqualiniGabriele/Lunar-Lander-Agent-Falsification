@@ -1,2 +1,2 @@
-# Shielded-Lunar-Landing
+# Lunar-Lander-Agent-Falsification
 Repository for Safe And Verified Artificial Intelligence project
