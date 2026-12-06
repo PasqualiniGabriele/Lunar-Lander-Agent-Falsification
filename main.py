@@ -4,7 +4,7 @@ from src.agent import RandomAgent, HumanAgent, DQNAgent
 # Create environment
 # DQN lavora solo con azioni discrete -> continuous=False
 # (RandomAgent/HumanAgent invece usano continuous=True)
-env = LunarLanderEnvironment(seed=42, continuous=False)
+env = LunarLanderEnvironment(seed=42, continuous=False, max_steps=10000)
 
 # Create agent
 agent = DQNAgent("src/agents/dqn_lunar")

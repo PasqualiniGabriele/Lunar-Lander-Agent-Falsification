@@ -3,7 +3,7 @@ import gymnasium as gym
 
 class LunarLanderEnvironment:
 
-    def __init__(self, seed=42, continuous=True, render_mode="human"):
+    def __init__(self, seed=42, continuous=True, max_steps=1000, render_mode="human"):
         self.seed = seed
         self.continuous = continuous
 
@@ -14,7 +14,8 @@ class LunarLanderEnvironment:
             enable_wind=False,
             wind_power=0.0,
             turbulence_power=0.0,
-            render_mode=render_mode
+            render_mode=render_mode,
+            max_episode_steps=max_steps
         )
 
         self.env.action_space.seed(seed)
