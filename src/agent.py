@@ -4,5 +4,5 @@ class RandomAgent:
         self.action_space = action_space
         self.action_space.seed(seed)
 
-    def predict(self, observation):
+    def operate(self, observation):
         return self.action_space.sample()

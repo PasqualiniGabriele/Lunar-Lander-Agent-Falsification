@@ -21,7 +21,7 @@ print("Action space:", env.action_space)
 # Simulation loop
 while True:
 
-    action = agent.predict(obs)
+    action = agent.operate(obs)
 
     obs, reward, terminated, truncated, info = env.step(action)
 
