@@ -1,33 +1,36 @@
 import gymnasium as gym
 
-env = gym.make(
-    "LunarLander-v3",
-    continuous=True,
-    gravity=-10.0,
-    enable_wind=False,
-    wind_power=0.0,
-    turbulence_power=0.0,
-    render_mode="human"
-)
 
-obs, info = env.reset(seed=42)
-env.action_space.seed(42)
+class LunarLanderEnvironment:
 
-print("Observation:", obs)
-print("Observation space:", env.observation_space)
-# 2: il primo è il motore principale, attivo da 0 in su
-# il secondo è il motore laterale, sinistra tra -1 e -0.5 e destro 0.5 e 1
-print("Action space:", env.action_space)
+    def __init__(self, seed=42):
+        self.seed = seed
 
-while True: # fino a 500 passi
-    action = env.action_space.sample() # estrae una azione casuale
+        self.env = gym.make(
+            "LunarLander-v3",
+            continuous=True,
+            gravity=-10.0,
+            enable_wind=False,
+            wind_power=0.0,
+            turbulence_power=0.0,
+            render_mode="human"
+        )
 
-    # applica l'azione e ritorna l'osservazione
-    obs, reward, terminated, truncated, info = env.step(action)
+        self.env.action_space.seed(seed)
 
-    # terminated: il lander si è schiantato / uscito dallo schermo
-    # truncated: limite di tempo
-    if terminated or truncated:
-        break
+    def reset(self):
+        return self.env.reset(seed=self.seed)
 
-env.close()
+    def step(self, action):
+        return self.env.step(action)
+
+    def close(self):
+        self.env.close()
+
+    @property
+    def observation_space(self):
+        return self.env.observation_space
+
+    @property
+    def action_space(self):
+        return self.env.action_space
