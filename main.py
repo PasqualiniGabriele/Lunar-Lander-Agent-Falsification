@@ -1,13 +1,12 @@
 from src.environment import LunarLanderEnvironment
-from src.agent import RandomAgent, HumanAgent, DQNAgent
+from src.agent import RandomAgent, HumanAgent, DQNAgent, PPOAgent
 
 # Create environment
-# DQN lavora solo con azioni discrete -> continuous=False
-# (RandomAgent/HumanAgent invece usano continuous=True)
-env = LunarLanderEnvironment(seed=42, continuous=False, max_steps=10000)
+# PPO/Random/Human -> continuous=True ; DQN -> continuous=False
+env = LunarLanderEnvironment(seed=42, continuous=True, max_steps=10000)
 
 # Create agent
-agent = DQNAgent()  # percorso preso da src/config.py
+agent = PPOAgent()  # percorso preso da src/config.py
 
 # Reset environment
 obs, info = env.reset()
