@@ -7,7 +7,7 @@ from src.agent import RandomAgent, HumanAgent, DQNAgent
 env = LunarLanderEnvironment(seed=42, continuous=False, max_steps=10000)
 
 # Create agent
-agent = DQNAgent("src/agents/dqn_lunar")
+agent = DQNAgent()  # percorso preso da src/config.py
 
 # Reset environment
 obs, info = env.reset()

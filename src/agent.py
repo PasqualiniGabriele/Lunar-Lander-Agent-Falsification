@@ -1,8 +1,9 @@
 from abc import ABC, abstractmethod
 import numpy as np
 import pygame
-from stable_baselines3 import DQN
-from src.config import DQN_PATH
+from gymnasium import spaces
+from stable_baselines3 import DQN, PPO
+from src.config import DQN_PATH, PPO_PATH
 
 class Agent(ABC):
     @abstractmethod
@@ -26,6 +27,18 @@ class DQNAgent(Agent):
     def operate(self, observation) -> np.ndarray:
         action, _ = self.model.predict(observation, deterministic=True)
         return int(action)  # DQN: azione discreta 0-3
+
+
+class PPOAgent(Agent):
+    def __init__(self, model_path=PPO_PATH, env=None):
+        self.model = PPO.load(model_path, env=env)
+
+    def operate(self, observation) -> np.ndarray:
+        action, _ = self.model.predict(observation, deterministic=True)
+        # PPO funziona sia in discreto (0-3) sia in continuo (vettore di 2 float)
+        if isinstance(self.model.action_space, spaces.Discrete):
+            return int(action)
+        return action
 
 
 class HumanAgent(Agent):
