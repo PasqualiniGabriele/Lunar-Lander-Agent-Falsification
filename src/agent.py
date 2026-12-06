@@ -3,7 +3,7 @@ import numpy as np
 import pygame
 from gymnasium import spaces
 from stable_baselines3 import DQN, PPO
-from src.config import DQN_PATH, PPO_PATH
+from src.config import DQN_PATH, PPO_PATH, SEED
 
 class Agent(ABC):
     @abstractmethod
@@ -12,7 +12,7 @@ class Agent(ABC):
 
 class RandomAgent(Agent):
 
-    def __init__(self, action_space, seed=42):
+    def __init__(self, action_space, seed=SEED):
         self.action_space = action_space
         self.action_space.seed(seed)
 

@@ -1,9 +1,10 @@
 from src.environment import LunarLanderEnvironment
 from src.agent import RandomAgent, HumanAgent, DQNAgent, PPOAgent
+from src.config import SEED
 
 # Create environment
 # PPO/Random/Human -> continuous=True ; DQN -> continuous=False
-env = LunarLanderEnvironment(seed=42, continuous=True, max_steps=10000)
+env = LunarLanderEnvironment(seed=SEED, continuous=True, max_steps=10000)
 
 # Create agent
 agent = PPOAgent()  # percorso preso da src/config.py

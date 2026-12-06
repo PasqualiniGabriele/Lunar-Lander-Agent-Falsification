@@ -1,9 +1,9 @@
 import gymnasium as gym
-
+from src.config import SEED
 
 class LunarLanderEnvironment:
 
-    def __init__(self, seed=42, continuous=True, max_steps=1000, render_mode="human"):
+    def __init__(self, seed=SEED, continuous=True, max_steps=1000, render_mode="human"):
         self.seed = seed
         self.continuous = continuous
 
