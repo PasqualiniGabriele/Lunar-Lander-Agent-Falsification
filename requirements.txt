@@ -3,3 +3,5 @@ stable-baselines3
 numpy
 matplotlib
 stable-baselines3[extra]
+tqdm
+rich
