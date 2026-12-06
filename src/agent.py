@@ -1,6 +1,8 @@
+from abc import ABC, abstractmethod
 import numpy as np
 
-class Agent:
+class Agent(ABC):
+    @abstractmethod
     def operate(self, observation) -> np.ndarray:
         ...
 
