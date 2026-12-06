@@ -1,11 +1,12 @@
 from abc import ABC, abstractmethod
 import numpy as np
 import pygame
+from stable_baselines3 import DQN
 
 class Agent(ABC):
     @abstractmethod
     def operate(self, observation) -> np.ndarray:
-        raise NotImplementedError
+        ...
 
 class RandomAgent(Agent):
 
@@ -15,6 +16,16 @@ class RandomAgent(Agent):
 
     def operate(self, observation) -> np.ndarray:
         return self.action_space.sample()
+
+
+class DQNAgent(Agent):
+    def __init__(self, model_path: str, env=None):
+        self.model = DQN.load(model_path, env=env)
+
+    def operate(self, observation) -> np.ndarray:
+        action, _ = self.model.predict(observation, deterministic=True)
+        return action
+
 
 class HumanAgent(Agent):
     def operate(self, observation):
