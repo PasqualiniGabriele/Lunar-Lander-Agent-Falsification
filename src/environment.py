@@ -11,6 +11,7 @@ env = gym.make(
 )
 
 obs, info = env.reset(seed=42)
+env.action_space.seed(42)
 
 print("Observation:", obs)
 print("Observation space:", env.observation_space)
