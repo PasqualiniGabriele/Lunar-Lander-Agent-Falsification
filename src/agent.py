@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 import numpy as np
 import pygame
 from stable_baselines3 import DQN
+from src.config import DQN_PATH
 
 class Agent(ABC):
     @abstractmethod
@@ -19,7 +20,7 @@ class RandomAgent(Agent):
 
 
 class DQNAgent(Agent):
-    def __init__(self, model_path: str, env=None):
+    def __init__(self, model_path=DQN_PATH, env=None):
         self.model = DQN.load(model_path, env=env)
 
     def operate(self, observation) -> np.ndarray:
