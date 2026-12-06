@@ -24,7 +24,7 @@ class DQNAgent(Agent):
 
     def operate(self, observation) -> np.ndarray:
         action, _ = self.model.predict(observation, deterministic=True)
-        return action
+        return int(action)  # DQN: azione discreta 0-3
 
 
 class HumanAgent(Agent):
