@@ -1,15 +1,13 @@
 from src.environment import LunarLanderEnvironment
-from src.agent import RandomAgent
+from src.agent import RandomAgent, HumanAgent
 
 
 # Create environment
 env = LunarLanderEnvironment(seed=42)
 
 # Create agent
-agent = RandomAgent(
-    action_space=env.action_space,
-    seed=42
-)
+#agent = RandomAgent(action_space=env.action_space,seed=42)
+agent = HumanAgent()
 
 # Reset environment
 obs, info = env.reset()
