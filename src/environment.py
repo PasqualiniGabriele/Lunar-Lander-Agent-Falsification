@@ -3,17 +3,17 @@ from src.config import SEED
 
 class LunarLanderEnvironment:
 
-    def __init__(self, seed=SEED, continuous=True, max_steps=1000, render_mode="human"):
+    def __init__(self, seed=SEED, continuous=True, max_steps=1000, render_mode="human", gravity=-10.0, enable_wind=False, wind_power=0.0, turbulence_power=0.0):
         self.seed = seed
         self.continuous = continuous
 
         self.env = gym.make(
             "LunarLander-v3",
             continuous=continuous,
-            gravity=-10.0,
-            enable_wind=False,
-            wind_power=0.0,
-            turbulence_power=0.0,
+            gravity=gravity,
+            enable_wind=enable_wind,
+            wind_power=wind_power,
+            turbulence_power=turbulence_power,
             render_mode=render_mode,
             max_episode_steps=max_steps
         )
