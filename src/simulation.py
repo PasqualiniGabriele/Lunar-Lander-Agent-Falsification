@@ -5,6 +5,7 @@ import numpy as np
 from src.agent import Agent
 from src.config import SEED
 from src.environment import LunarLanderEnvironment
+from src.config import MAX_STEPS
 
 # LunarLander gira a 50 FPS -> ogni step dura 1/50 s
 DT = 1.0 / 50.0
@@ -33,12 +34,12 @@ class Trace:
 
 
 def simulate(
-    wind_power: float,
-    gravity: float,
-    turbulence_power: float,
     agent: Agent,
+    wind_power: float = 0.0,
+    gravity: float = -10.0,
+    turbulence_power: float = 0.0,
     seed: int = SEED,
-    max_steps: int = 1000,
+    max_steps: int = MAX_STEPS,
     render_mode: str | None = None,
 ) -> Trace:
     """
@@ -63,7 +64,7 @@ def simulate(
     states, actions, rewards = [obs], [], []
     terminated = truncated = False
 
-    while not (terminated or truncated):
+    while not truncated:
         action = agent.operate(obs)
         obs, reward, terminated, truncated, _ = env.step(action)
         states.append(obs)
@@ -86,7 +87,5 @@ def simulate(
 if __name__ == "__main__":
     from src.agent import PPOAgent
 
-    trace = simulate(wind_power=10.0, gravity=-10.0, turbulence_power=1.0,
-                     agent=PPOAgent())
-    print(trace.times[-5:], trace.states[-5:])
+    trace = simulate(agent=PPOAgent(), render_mode="human")
     
