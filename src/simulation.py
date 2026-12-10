@@ -87,5 +87,7 @@ def simulate(
 if __name__ == "__main__":
     from src.agent import PPOAgent
 
-    trace = simulate(agent=PPOAgent(), render_mode="human")
+    wind_power, gravity, turbulence_power = 16.537981137633324, -10.298225977341584, 0.012760728597640991
+
+    trace = simulate(agent=PPOAgent(), render_mode="human", wind_power=wind_power, gravity=gravity, turbulence_power=turbulence_power)
     
