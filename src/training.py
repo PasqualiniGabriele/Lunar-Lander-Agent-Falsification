@@ -3,6 +3,7 @@ from stable_baselines3 import DQN, PPO
 from stable_baselines3.common.env_util import make_vec_env
 from src.agent import DQNAgent, PPOAgent
 from src.config import DQN_PATH, PPO_PATH, SEED
+from src.environment import LunarLanderEnvironment
 
 
 def train_dqn(save_path=DQN_PATH, timesteps=500_000, seed=SEED) -> DQNAgent:
@@ -16,7 +17,7 @@ def train_dqn(save_path=DQN_PATH, timesteps=500_000, seed=SEED) -> DQNAgent:
 
 def train_ppo(save_path=PPO_PATH, timesteps=1_000_000, seed=SEED,
               continuous=True, n_envs=16) -> PPOAgent:
-    env = make_vec_env("LunarLander-v3", n_envs=n_envs, seed=seed, env_kwargs=dict(continuous=continuous))
+    env = make_vec_env(LunarLanderEnvironment, n_envs=n_envs, seed=seed, env_kwargs=dict(continuous=continuous, initial_force=(0.0,0.0)))
     # Iperparametri di RL Zoo per LunarLander
     model = PPO(
         "MlpPolicy", env,
@@ -28,6 +29,7 @@ def train_ppo(save_path=PPO_PATH, timesteps=1_000_000, seed=SEED,
         ent_coef=0.01,
         seed=seed,
         verbose=0,
+        device="cpu"
     )
     model.learn(total_timesteps=timesteps, progress_bar=True)
     save_path.parent.mkdir(parents=True, exist_ok=True)
