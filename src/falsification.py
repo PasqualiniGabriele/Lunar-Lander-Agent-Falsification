@@ -77,11 +77,11 @@ def save_results(results, spec_name: str, optimizer_name: str) -> Path:
 
     with open(path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["run", "iteration", *params.keys(), "robustness"])
+        writer.writerow(["run", "iteration", *params.keys(), "robustness", "category"])
         for r, run in enumerate(results):
             for i, ev in enumerate(run.evaluations):
                 values = [ev.inputs.static[k] for k in params]
-                writer.writerow([r, i, *values, ev.cost])
+                writer.writerow([r, i, *values, ev.cost, ev.extra.model["category"]])
     return path
 
 
@@ -95,13 +95,14 @@ def summarize(results, spec_name: str, optimizer_name: str):
         print(
             f"\trun {r}: robustezza minima = {worst.cost:.3f} \n"
             f"\tprimo controesempio all'iterazione {first_cex} \n"
-            f"\tparametri = {dict(worst.inputs.static)}"
+            f"\tparametri = {dict(worst.inputs.static)}\n"
+            f"\tcategoria = {worst.extra.model['category']}"
         )
 
 
 if __name__ == "__main__":
     for spec_name in stl_specifications:
         for optimizer_name in ("dual_annealing", "uniform_random"):
-            results = falsify(spec_name, optimizer_name, runs=1, iterations=20)  # prova veloce
+            results = falsify(spec_name, optimizer_name, runs=1, iterations=300)  # prova veloce
             summarize(results, spec_name, optimizer_name)
             path = save_results(results, spec_name, optimizer_name)
