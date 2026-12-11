@@ -24,10 +24,11 @@ time_range = (0.0, MAX_STEPS * DT)
 COLUMN_MAP = {name: i for i, name in enumerate(STATE_NAMES)}
 
 stl_specifications = {
-    "LANDING_TIME": "eventually[0:10] ((left_leg > 0.5) and (right_leg > 0.5))",
+    "LANDING_TIME": "eventually[0:10] always[0:2] ((left_leg > 0.5) and (right_leg > 0.5))",
     "LANDING_TIME2": "eventually[0:10] always ((abs(x) < 0.2) and (abs(y) < 0.2))",
     "MAX_TILT": "always (abs(angle) < 0.52)",
     "STABLE_TILT": "always ((abs(angle) > 0.2) -> eventually[0:2] (abs(angle) < 0.2))",
+    "LANDING_FLAT": "always (y<0.2 -> (abs(angle) < 0.26))",
     "VELOCITY_LAND": "always ((y < 0.2) -> (abs(vy) < 0.3))",
     "LANDING_PLACE": "eventually always (((left_leg > 0.5) and (right_leg > 0.5)) -> (abs(x) < 0.2))",
 }
@@ -129,9 +130,10 @@ def summarize(results, spec_name: str, optimizer_name: str):
 if __name__ == "__main__":
     for seed in (42,):
         for spec_name in stl_specifications:
-            for optimizer_name in ("dual_annealing", "uniform_random"):
-                results = falsify(
-                    spec_name, optimizer_name, runs=5, iterations=50
-                )  # prova veloce
-                summarize(results, spec_name, optimizer_name)
-                path = save_results(results, spec_name, optimizer_name, seed)
+            #if spec_name == "LANDING_FLAT":
+                for optimizer_name in ("dual_annealing", "uniform_random"):
+                    results = falsify(
+                        spec_name, optimizer_name, runs=1, iterations=100
+                    )  # prova veloce
+                    summarize(results, spec_name, optimizer_name)
+                    path = save_results(results, spec_name, optimizer_name, seed)
