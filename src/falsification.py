@@ -3,7 +3,8 @@ from pathlib import Path
 
 import staliro.optimizers as optimizers
 import staliro.specifications.rtamt as rtamt
-from staliro import BlackboxInputs, TestOptions, Trace as StaliroTrace, blackbox, staliro
+from staliro.models import Result as ModelResult
+from staliro import BlackboxInputs, TestOptions, blackbox, staliro
 
 from src.agent import PPOAgent
 from src.config import MAX_STEPS, PROJECT_ROOT, SEED
@@ -32,7 +33,7 @@ stl_specifications = {
 
 
 @blackbox(step_size=DT)
-def lunar_lander_model(inputs: BlackboxInputs) -> StaliroTrace[list[float]]:
+def lunar_lander_model(inputs: BlackboxInputs) -> ModelResult[list[float], dict]:
     sim = simulate(
         agent=agent,
         wind_power=inputs.static["wind_power"],
@@ -41,7 +42,12 @@ def lunar_lander_model(inputs: BlackboxInputs) -> StaliroTrace[list[float]]:
         initial_fx=inputs.static["initial_fx"],
         initial_fy=inputs.static["initial_fy"],
     )
-    return StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
+    # CHANGED: return the trace + the failure category
+    return ModelResult(
+        times=sim.times.tolist(),
+        states=sim.states.tolist(),
+        extra={"category": sim.classify_outcome()},
+    )
 
 
 def falsify(spec_name: str, optimizer_name: str = "dual_annealing",
