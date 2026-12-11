@@ -56,6 +56,7 @@ def falsify(
     optimizer_name: str = "dual_annealing",
     runs: int = 5,
     iterations: int = 300,
+    seed: int = SEED,
 ):
     specification = rtamt.parse_dense(stl_specifications[spec_name], COLUMN_MAP)
 
@@ -70,14 +71,14 @@ def falsify(
         iterations=iterations,
         tspan=time_range,
         static_inputs=params,
-        seed=SEED,
+        seed=seed,
     )
     return staliro(lunar_lander_model, specification, optimizer, options)
 
 
-def save_results(results, spec_name: str, optimizer_name: str) -> Path:
-    out_dir = PROJECT_ROOT / "experiments" / optimizer_name
-    out_dir.mkdir(exist_ok=True)
+def save_results(results, spec_name: str, optimizer_name: str, seed: int) -> Path:
+    out_dir = PROJECT_ROOT / "experiments" / f"seed_{seed}" / optimizer_name
+    out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{spec_name}.csv"
 
     with open(path, "w", newline="") as f:
@@ -126,10 +127,11 @@ def summarize(results, spec_name: str, optimizer_name: str):
 
 
 if __name__ == "__main__":
-    for spec_name in stl_specifications:
-        for optimizer_name in ("dual_annealing", "uniform_random"):
-            results = falsify(
-                spec_name, optimizer_name, runs=1, iterations=5
-            )  # prova veloce
-            summarize(results, spec_name, optimizer_name)
-            path = save_results(results, spec_name, optimizer_name)
+    for seed in (1, 2, 3, 4, 5):
+        for spec_name in stl_specifications:
+            for optimizer_name in ("dual_annealing", "uniform_random"):
+                results = falsify(
+                    spec_name, optimizer_name, runs=1, iterations=5
+                )  # prova veloce
+                summarize(results, spec_name, optimizer_name)
+                path = save_results(results, spec_name, optimizer_name, seed)
