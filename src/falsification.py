@@ -15,6 +15,8 @@ params = {
     "wind_power": (0.0, 20.0),
     "gravity": (-11.9, -5.0),
     "turbulence_power": (0.0, 2.0),
+    "initial_fx": (-300, 300),
+    "initial_fy": (-1000, 500)
 }
 
 time_range = (0.0, MAX_STEPS * DT)
@@ -36,6 +38,8 @@ def lunar_lander_model(inputs: BlackboxInputs) -> StaliroTrace[list[float]]:
         wind_power=inputs.static["wind_power"],
         gravity=inputs.static["gravity"],
         turbulence_power=inputs.static["turbulence_power"],
+        initial_fx=inputs.static["initial_fx"],
+        initial_fy=inputs.static["initial_fy"],
     )
     return StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
 
