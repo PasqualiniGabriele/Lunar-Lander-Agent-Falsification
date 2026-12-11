@@ -17,7 +17,7 @@ params = {
     "gravity": (-11.9, -5.0),
     "turbulence_power": (0.0, 2.0),
     "initial_fx": (-300, 300),
-    "initial_fy": (-300, 300)
+    "initial_fy": (-300, 300),
 }
 
 time_range = (0.0, MAX_STEPS * DT)
@@ -51,8 +51,12 @@ def lunar_lander_model(inputs: BlackboxInputs) -> ModelResult[list[float], dict]
     )
 
 
-def falsify(spec_name: str, optimizer_name: str = "dual_annealing",
-            runs: int = 5, iterations: int = 300):
+def falsify(
+    spec_name: str,
+    optimizer_name: str = "dual_annealing",
+    runs: int = 5,
+    iterations: int = 300,
+):
     specification = rtamt.parse_dense(stl_specifications[spec_name], COLUMN_MAP)
 
     if optimizer_name == "dual_annealing":
@@ -72,18 +76,30 @@ def falsify(spec_name: str, optimizer_name: str = "dual_annealing",
 
 
 def save_results(results, spec_name: str, optimizer_name: str) -> Path:
-    out_dir = PROJECT_ROOT / "experiments"
+    out_dir = PROJECT_ROOT / "experiments" / optimizer_name
     out_dir.mkdir(exist_ok=True)
-    path = out_dir / f"{spec_name}_{optimizer_name}.csv"
+    path = out_dir / f"{spec_name}.csv"
 
     with open(path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["run", "iteration", *params.keys(), "robustness", "category", "time"])
+        writer.writerow(
+            ["run", "iteration", *params.keys(), "robustness", "category", "time"]
+        )
         for r, run in enumerate(results):
             for i, ev in enumerate(run.evaluations):
                 values = [ev.inputs.static[k] for k in params]
-                writer.writerow([r, i, *values, ev.cost, ev.extra.model["category"], ev.extra.model["time"]])
+                writer.writerow(
+                    [
+                        r,
+                        i,
+                        *values,
+                        ev.cost,
+                        ev.extra.model["category"],
+                        ev.extra.model["time"],
+                    ]
+                )
     return path
+
 
 def format_params(static) -> str:
     """Rounded values + position within the search range (0% = min, 100% = max)."""
@@ -94,18 +110,17 @@ def format_params(static) -> str:
         lines.append(f"\t\t{k:<17} = {v:8.2f} in ({low}, {high})")
     return "\n".join(lines)
 
+
 def summarize(results, spec_name: str, optimizer_name: str):
     print(f"\n=== {spec_name} | {optimizer_name} ===")
     for r, run in enumerate(results):
         worst = min(run.evaluations, key=lambda e: e.cost)
-        first_cex = next(
-            (i for i, e in enumerate(run.evaluations) if e.cost < 0), None
-        )
+        first_cex = next((i for i, e in enumerate(run.evaluations) if e.cost < 0), None)
         print(
-            f"\trun {r}: robustezza minima = {worst.cost:.3f} \n"
-            f"\tprimo controesempio all'iterazione {first_cex} \n"
-            f"\tparametri = \n{format_params(worst.inputs.static)}\n"
-            f"\tcategoria = {worst.extra.model['category']}\n"
+            f"\trun {r}: min robustness = {worst.cost:.3f} \n"
+            f"\tfirst counterexample at iteration {first_cex} \n"
+            f"\tparameters = \n{format_params(worst.inputs.static)}\n"
+            f"\tcategory = {worst.extra.model['category']}\n"
             f"\ttime = {worst.extra.model['time']}"
         )
 
@@ -113,6 +128,8 @@ def summarize(results, spec_name: str, optimizer_name: str):
 if __name__ == "__main__":
     for spec_name in stl_specifications:
         for optimizer_name in ("dual_annealing", "uniform_random"):
-            results = falsify(spec_name, optimizer_name, runs=1, iterations=100)  # prova veloce
+            results = falsify(
+                spec_name, optimizer_name, runs=1, iterations=5
+            )  # prova veloce
             summarize(results, spec_name, optimizer_name)
             path = save_results(results, spec_name, optimizer_name)
