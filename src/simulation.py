@@ -53,7 +53,6 @@ def simulate(
     initial_fy: float | None = None,
     seed: int = SEED,
     max_steps: int = MAX_STEPS,
-    max_steps: int = MAX_STEPS,
     render_mode: str | None = None,
 ) -> Trace:
     if initial_fx is None and initial_fy is None:
@@ -77,7 +76,7 @@ def simulate(
     states, actions, rewards = [obs], [], []
     terminated = truncated = False
 
-    while not truncated:
+    while not truncated and not terminated:
         action = agent.operate(obs)
         obs, reward, terminated, truncated, _ = env.step(action)
         states.append(obs)
@@ -101,6 +100,5 @@ if __name__ == "__main__":
     from src.agent import PPOAgent
 
     trace = simulate(
-        wind_power=10.0, gravity=-10.0, turbulence_power=1.0, agent=PPOAgent()
+        wind_power=0, gravity=-10.0, turbulence_power=0, agent=PPOAgent(), render_mode="human", initial_fx=300, initial_fy=1000
     )
-    print(trace.times[-5:], trace.states[-5:])
