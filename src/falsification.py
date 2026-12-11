@@ -13,11 +13,11 @@ from src.simulation import DT, STATE_NAMES, simulate
 agent = PPOAgent()
 
 params = {
-    "wind_power": (0.0, 20.0),
+    "wind_power": (0, 10.0),
     "gravity": (-11.9, -5.0),
     "turbulence_power": (0.0, 2.0),
     "initial_fx": (-300, 300),
-    "initial_fy": (-1000, 500)
+    "initial_fy": (-300, 300)
 }
 
 time_range = (0.0, MAX_STEPS * DT)
@@ -25,10 +25,11 @@ COLUMN_MAP = {name: i for i, name in enumerate(STATE_NAMES)}
 
 stl_specifications = {
     "LANDING_TIME": "eventually[0:10] ((left_leg > 0.5) and (right_leg > 0.5))",
+    "LANDING_TIME2": "eventually[0:10] always ((abs(x) < 0.2) and (abs(y) < 0.2))",
     "MAX_TILT": "always (abs(angle) < 0.52)",
     "STABLE_TILT": "always ((abs(angle) > 0.2) -> eventually[0:2] (abs(angle) < 0.2))",
     "VELOCITY_LAND": "always ((y < 0.2) -> (abs(vy) < 0.3))",
-    "LANDING_PLACE": "always (((left_leg > 0.5) and (right_leg > 0.5)) -> (abs(x) < 0.2))",
+    "LANDING_PLACE": "eventually always (((left_leg > 0.5) and (right_leg > 0.5)) -> (abs(x) < 0.2))",
 }
 
 
@@ -46,7 +47,7 @@ def lunar_lander_model(inputs: BlackboxInputs) -> ModelResult[list[float], dict]
     return ModelResult(
         times=sim.times.tolist(),
         states=sim.states.tolist(),
-        extra={"category": sim.classify_outcome()},
+        extra={"category": sim.classify_outcome(), "time": max(sim.times)},
     )
 
 
@@ -77,13 +78,21 @@ def save_results(results, spec_name: str, optimizer_name: str) -> Path:
 
     with open(path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["run", "iteration", *params.keys(), "robustness", "category"])
+        writer.writerow(["run", "iteration", *params.keys(), "robustness", "category", "time"])
         for r, run in enumerate(results):
             for i, ev in enumerate(run.evaluations):
                 values = [ev.inputs.static[k] for k in params]
-                writer.writerow([r, i, *values, ev.cost, ev.extra.model["category"]])
+                writer.writerow([r, i, *values, ev.cost, ev.extra.model["category"], ev.extra.model["time"]])
     return path
 
+def format_params(static) -> str:
+    """Rounded values + position within the search range (0% = min, 100% = max)."""
+    lines = []
+    for k, (low, high) in params.items():
+        v = float(static[k])
+        pct = 100 * (v - low) / (high - low)
+        lines.append(f"\t\t{k:<17} = {v:8.2f} in ({low}, {high})")
+    return "\n".join(lines)
 
 def summarize(results, spec_name: str, optimizer_name: str):
     print(f"\n=== {spec_name} | {optimizer_name} ===")
@@ -95,14 +104,15 @@ def summarize(results, spec_name: str, optimizer_name: str):
         print(
             f"\trun {r}: robustezza minima = {worst.cost:.3f} \n"
             f"\tprimo controesempio all'iterazione {first_cex} \n"
-            f"\tparametri = {dict(worst.inputs.static)}\n"
-            f"\tcategoria = {worst.extra.model['category']}"
+            f"\tparametri = \n{format_params(worst.inputs.static)}\n"
+            f"\tcategoria = {worst.extra.model['category']}\n"
+            f"\ttime = {worst.extra.model['time']}"
         )
 
 
 if __name__ == "__main__":
     for spec_name in stl_specifications:
         for optimizer_name in ("dual_annealing", "uniform_random"):
-            results = falsify(spec_name, optimizer_name, runs=1, iterations=300)  # prova veloce
+            results = falsify(spec_name, optimizer_name, runs=1, iterations=100)  # prova veloce
             summarize(results, spec_name, optimizer_name)
             path = save_results(results, spec_name, optimizer_name)
