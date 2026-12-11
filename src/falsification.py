@@ -1,0 +1,97 @@
+import csv
+from pathlib import Path
+
+import staliro.optimizers as optimizers
+import staliro.specifications.rtamt as rtamt
+from staliro import BlackboxInputs, TestOptions, Trace as StaliroTrace, blackbox, staliro
+
+from src.agent import PPOAgent
+from src.config import MAX_STEPS, PROJECT_ROOT, SEED
+from src.simulation import DT, STATE_NAMES, simulate
+
+agent = PPOAgent()
+
+params = {
+    "wind_power": (0.0, 20.0),
+    "gravity": (-11.9, -5.0),
+    "turbulence_power": (0.0, 2.0),
+}
+
+time_range = (0.0, MAX_STEPS * DT)
+COLUMN_MAP = {name: i for i, name in enumerate(STATE_NAMES)}
+
+stl_specifications = {
+    "LANDING_TIME": "eventually[0:10] ((left_leg > 0.5) and (right_leg > 0.5))",
+    "MAX_TILT": "always (abs(angle) < 0.52)",
+    "STABLE_TILT": "always ((abs(angle) > 0.2) -> eventually[0:2] (abs(angle) < 0.2))",
+    "VELOCITY_LAND": "always ((y < 0.2) -> (abs(vy) < 0.3))",
+    "LANDING_PLACE": "always (((left_leg > 0.5) and (right_leg > 0.5)) -> (abs(x) < 0.2))",
+}
+
+
+@blackbox(step_size=DT)
+def lunar_lander_model(inputs: BlackboxInputs) -> StaliroTrace[list[float]]:
+    sim = simulate(
+        agent=agent,
+        wind_power=inputs.static["wind_power"],
+        gravity=inputs.static["gravity"],
+        turbulence_power=inputs.static["turbulence_power"],
+    )
+    return StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
+
+
+def falsify(spec_name: str, optimizer_name: str = "dual_annealing",
+            runs: int = 5, iterations: int = 300):
+    specification = rtamt.parse_dense(stl_specifications[spec_name], COLUMN_MAP)
+
+    if optimizer_name == "dual_annealing":
+        optimizer = optimizers.DualAnnealing()
+    else:
+        optimizer = optimizers.UniformRandom()
+
+    # noinspection PyTypeChecker
+    options = TestOptions(
+        runs=runs,
+        iterations=iterations,
+        tspan=time_range,
+        static_inputs=params,
+        seed=SEED,
+    )
+    return staliro(lunar_lander_model, specification, optimizer, options)
+
+
+def save_results(results, spec_name: str, optimizer_name: str) -> Path:
+    out_dir = PROJECT_ROOT / "experiments"
+    out_dir.mkdir(exist_ok=True)
+    path = out_dir / f"{spec_name}_{optimizer_name}.csv"
+
+    with open(path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["run", "iteration", *params.keys(), "robustness"])
+        for r, run in enumerate(results):
+            for i, ev in enumerate(run.evaluations):
+                values = [ev.inputs.static[k] for k in params]
+                writer.writerow([r, i, *values, ev.cost])
+    return path
+
+
+def summarize(results, spec_name: str, optimizer_name: str):
+    print(f"\n=== {spec_name} | {optimizer_name} ===")
+    for r, run in enumerate(results):
+        worst = min(run.evaluations, key=lambda e: e.cost)
+        first_cex = next(
+            (i for i, e in enumerate(run.evaluations) if e.cost < 0), None
+        )
+        print(
+            f"\trun {r}: robustezza minima = {worst.cost:.3f} \n"
+            f"\tprimo controesempio all'iterazione {first_cex} \n"
+            f"\tparametri = {dict(worst.inputs.static)}"
+        )
+
+
+if __name__ == "__main__":
+    for spec_name in stl_specifications:
+        for optimizer_name in ("dual_annealing", "uniform_random"):
+            results = falsify(spec_name, optimizer_name, runs=1, iterations=20)  # prova veloce
+            summarize(results, spec_name, optimizer_name)
+            path = save_results(results, spec_name, optimizer_name)

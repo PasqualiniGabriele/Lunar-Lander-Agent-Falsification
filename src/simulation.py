@@ -53,6 +53,7 @@ def simulate(
     initial_fy: float | None = None,
     seed: int = SEED,
     max_steps: int = MAX_STEPS,
+    max_steps: int = MAX_STEPS,
     render_mode: str | None = None,
 ) -> Trace:
     if initial_fx is None and initial_fy is None:
@@ -76,7 +77,7 @@ def simulate(
     states, actions, rewards = [obs], [], []
     terminated = truncated = False
 
-    while not (terminated or truncated):
+    while not truncated:
         action = agent.operate(obs)
         obs, reward, terminated, truncated, _ = env.step(action)
         states.append(obs)
