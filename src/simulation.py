@@ -21,6 +21,13 @@ STATE_NAMES = [
     "right_leg",
 ]
 
+# Failure categories (as defined in the assignment)
+CRASH = "crash"
+DRIFT_AWAY = "drift_away"        # left the screen or landed outside the flags
+HOVERING = "hovering"            # time limit reached without landing
+LANDED = "landed"                # no physical failure
+FAILURE_CATEGORIES = [CRASH, DRIFT_AWAY, HOVERING, LANDED]
+
 
 @dataclass
 class Trace:
@@ -42,6 +49,23 @@ class Trace:
     def signals(self) -> dict[str, np.ndarray]:
         """Segnali per nome (x, y, vx, ...), comodi per scrivere le formule STL."""
         return {name: self.states[:, i] for i, name in enumerate(STATE_NAMES)}
+
+    def classify_outcome(self) -> str:
+        """Classify how an episode ended into one of FAILURE_CATEGORIES."""
+        x_final = self.states[-1, 0]
+        last_reward = self.rewards[-1] if len(self.rewards) else 0.0
+
+        # check terminated first: landing on the very last step sets both flags
+        if self.terminated:
+            if abs(x_final) >= 1.0:
+                return DRIFT_AWAY  # out of the screen
+            if np.isclose(last_reward, -100.0):
+                return CRASH  # lander body touched the ground
+            if abs(x_final) > 0.2:
+                return DRIFT_AWAY  # landed outside the flags
+            return LANDED
+
+        return HOVERING
 
 
 def simulate(
