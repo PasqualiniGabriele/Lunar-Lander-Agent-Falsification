@@ -23,9 +23,9 @@ STATE_NAMES = [
 
 # Failure categories (as defined in the assignment)
 CRASH = "crash"
-DRIFT_AWAY = "drift_away"        # left the screen or landed outside the flags
-HOVERING = "hovering"            # time limit reached without landing
-LANDED = "landed"                # no physical failure
+DRIFT_AWAY = "drift_away"  # left the screen or landed outside the flags
+HOVERING = "hovering"  # time limit reached without landing
+LANDED = "landed"  # no physical failure
 FAILURE_CATEGORIES = [CRASH, DRIFT_AWAY, HOVERING, LANDED]
 
 
@@ -68,6 +68,19 @@ class Trace:
         return HOVERING
 
 
+def with_true_leg_contacts(env, obs) -> np.ndarray:
+    """Replace the leg-contact flags with the actual Box2D contacts.
+
+    The environment's flags are unreliable: when a leg slides from one terrain
+    tile to the next, the 'end contact' event of the old tile resets the flag
+    to 0 even though the leg is still touching the new tile.
+    """
+    obs = np.array(obs, dtype=np.float64)
+    for i, leg in enumerate(env.unwrapped.legs):
+        obs[6 + i] = float(any(edge.contact.touching for edge in leg.contacts))
+    return obs
+
+
 def simulate(
     agent: Agent,
     wind_power: float = 0.0,
@@ -97,13 +110,13 @@ def simulate(
     )
 
     obs, _ = env.reset()
-    states, actions, rewards = [obs], [], []
+    states, actions, rewards = [with_true_leg_contacts(env, obs)], [], []
     terminated = truncated = False
 
     while not truncated and not terminated:
         action = agent.operate(obs)
         obs, reward, terminated, truncated, _ = env.step(action)
-        states.append(obs)
+        states.append(with_true_leg_contacts(env, obs))
         actions.append(action)
         rewards.append(reward)
 
@@ -124,5 +137,11 @@ if __name__ == "__main__":
     from src.agent import PPOAgent
 
     trace = simulate(
-        wind_power=0, gravity=-10.0, turbulence_power=0, agent=PPOAgent(), render_mode="human", initial_fx=300, initial_fy=1000
+        wind_power=0,
+        gravity=-10.0,
+        turbulence_power=0,
+        agent=PPOAgent(),
+        render_mode="human",
+        initial_fx=300,
+        initial_fy=1000,
     )
