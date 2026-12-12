@@ -15,6 +15,8 @@ STATE_NAMES = [
     "y",
     "vx",
     "vy",
+    "ax",
+    "ay",
     "angle",
     "angular_velocity",
     "left_leg",
@@ -123,6 +125,9 @@ def simulate(
     env.close()
 
     states = np.asarray(states, dtype=np.float64)
+    acc = np.gradient(states[:, 2:4], DT, axis=0)  # d(vx)/dt, d(vy)/dt
+    states = np.hstack([states[:, :4], acc, states[:, 4:]])
+    
     return Trace(
         times=np.arange(len(states)) * DT,
         states=states,
