@@ -10,52 +10,55 @@ from src.config import PROJECT_ROOT, REPLAY_SEED, REPLAY_OPTIMIZER, REPLAY_SPECI
 from src.falsification import COLUMN_MAP, format_params, params, stl_specifications
 from src.simulation import simulate
 
-# usage: python -m src.replay <seed> <optimizer> <spec>
-# e.g.:  python -m src.replay 1 dual_annealing LANDING_TIME
-seed, optimizer_name = REPLAY_SEED, REPLAY_OPTIMIZER
-spec_name = list(stl_specifications)[REPLAY_SPECIFICATION]
 
-with open(
-    PROJECT_ROOT / "experiments" / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
-) as f:
-    rows = list(csv.DictReader(f))
 
-worst = min(rows, key=lambda r: float(r["robustness"]))
-worst_params = {k: float(worst[k]) for k in params}
-n_same = sum(
-    np.isclose(float(r["robustness"]), float(worst["robustness"])) for r in rows
-)
+if __name__ == "__main__":
+    # usage: python -m src.replay <seed> <optimizer> <spec>
+    # e.g.:  python -m src.replay 1 dual_annealing LANDING_TIME
+    seed, optimizer_name = REPLAY_SEED, REPLAY_OPTIMIZER
+    spec_name = list(stl_specifications)[REPLAY_SPECIFICATION]
 
-# re-run the same simulation (no window) to inspect the trace
-agent = PPOAgent()
-sim = simulate(agent=agent, **worst_params)
-trace = StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
-robustness = (
-    st_rtamt.parse_dense(stl_specifications[spec_name], COLUMN_MAP)
-    .evaluate(trace)
-    .value
-)
+    with open(
+        PROJECT_ROOT / "experiments" / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
+    ) as f:
+        rows = list(csv.DictReader(f))
 
-legs = sim.states[:, 8:10]
-left, right = legs[:, 0] > 0.5, legs[:, 1] > 0.5
-y, vx, vy = sim.states[-1, 1], sim.states[-1, 2], sim.states[-1, 3]
+    worst = min(rows, key=lambda r: float(r["robustness"]))
+    worst_params = {k: float(worst[k]) for k in params}
+    n_same = sum(
+        np.isclose(float(r["robustness"]), float(worst["robustness"])) for r in rows
+    )
 
-print(f"\n=== REPLAY {spec_name} | {optimizer_name} | seed {seed} ===")
-print(
-    f"\trobustezza (csv)     = {float(worst['robustness']):.3f}  "
-    f"({n_same}/{len(rows)} simulazioni con lo stesso valore)"
-)
-print(f"\trobustezza (replay)  = {robustness:.3f}")
-print(f"\tparametri = \n{format_params(worst_params)}")
-print(f"\tcategoria = {sim.classify_outcome()}")
-print(
-    f"\tdurata    = {sim.times[-1]:.2f} s  "
-    f"(terminated={sim.terminated}, truncated={sim.truncated}, ultima reward={sim.rewards[-1]:.0f})"
-)
-print(
-    f"\tgambe a terra (step): sinistra={left.sum()}, destra={right.sum()}, entrambe={(left & right).sum()}"
-)
-print(f"\tstato finale: y={y:.3f}, vx={vx:.3f}, vy={vy:.3f}")
+    # re-run the same simulation (no window) to inspect the trace
+    agent = PPOAgent()
+    sim = simulate(agent=agent, **worst_params)
+    trace = StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
+    robustness = (
+        st_rtamt.parse_dense(stl_specifications[spec_name], COLUMN_MAP)
+        .evaluate(trace)
+        .value
+    )
 
-# then watch it
-simulate(agent=agent, render_mode="human", **worst_params)
+    legs = sim.states[:, 8:10]
+    left, right = legs[:, 0] > 0.5, legs[:, 1] > 0.5
+    y, vx, vy = sim.states[-1, 1], sim.states[-1, 2], sim.states[-1, 3]
+
+    print(f"\n=== REPLAY {spec_name} | {optimizer_name} | seed {seed} ===")
+    print(
+        f"\trobustezza (csv)     = {float(worst['robustness']):.3f}  "
+        f"({n_same}/{len(rows)} simulazioni con lo stesso valore)"
+    )
+    print(f"\trobustezza (replay)  = {robustness:.3f}")
+    print(f"\tparametri = \n{format_params(worst_params)}")
+    print(f"\tcategoria = {sim.classify_outcome()}")
+    print(
+        f"\tdurata    = {sim.times[-1]:.2f} s  "
+        f"(terminated={sim.terminated}, truncated={sim.truncated}, ultima reward={sim.rewards[-1]:.0f})"
+    )
+    print(
+        f"\tgambe a terra (step): sinistra={left.sum()}, destra={right.sum()}, entrambe={(left & right).sum()}"
+    )
+    print(f"\tstato finale: y={y:.3f}, vx={vx:.3f}, vy={vy:.3f}")
+
+    # then watch it
+    simulate(agent=agent, render_mode="human", **worst_params)
