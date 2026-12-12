@@ -10,16 +10,16 @@ PPO_PATH = AGENTS_DIR / "ppo_lunar"
 
 SEEDS = (42,)
 RUNS = 1
-ITERATIONS = 100
+ITERATIONS = 10
 OPTIMIZERS = ("dual_annealing", "uniform_random")
 
 REPLAY_SEED = SEEDS[0]
-REPLAY_OPTIMIZER = OPTIMIZERS[1]
-REPLAY_SPECIFICATION = 6
+REPLAY_OPTIMIZER = OPTIMIZERS[0]
+REPLAY_SPECIFICATION = 0
 
 SPECIFICATIONS = {
     # 0
-    "LANDING_TIME": "eventually[0:10] always[0:2] ((left_leg > 0.5) and (right_leg > 0.5))",
+    "LANDING_TIME": "always (t < 5) and eventually ((left_leg > 0.5) and (right_leg > 0.5))",
     # 1
     "LANDING_TIME2": "eventually[0:10] always ((abs(x) < 0.2) and (abs(y) < 0.2))",
     # 2
