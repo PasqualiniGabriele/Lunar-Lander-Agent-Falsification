@@ -35,7 +35,7 @@ robustness = (
     .value
 )
 
-legs = sim.states[:, 6:8]
+legs = sim.states[:, 8:10]
 left, right = legs[:, 0] > 0.5, legs[:, 1] > 0.5
 y, vx, vy = sim.states[-1, 1], sim.states[-1, 2], sim.states[-1, 3]
 
