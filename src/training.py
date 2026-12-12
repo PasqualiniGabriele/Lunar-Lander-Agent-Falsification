@@ -2,11 +2,11 @@ import gymnasium as gym
 from stable_baselines3 import DQN, PPO
 from stable_baselines3.common.env_util import make_vec_env
 from src.agent import DQNAgent, PPOAgent
-from src.config import DQN_PATH, PPO_PATH, SEED
+from src.config import DQN_PATH, PPO_PATH, TRAIN_SEEDS
 from src.environment import LunarLanderEnvironment
 
 
-def train_dqn(save_path=DQN_PATH, timesteps=500_000, seed=SEED) -> DQNAgent:
+def train_dqn(save_path=DQN_PATH, timesteps=500_000, seed=TRAIN_SEEDS[0]) -> DQNAgent:
     env = gym.make("LunarLander-v3", continuous=False)
     model = DQN("MlpPolicy", env, seed=seed, verbose=0)
     model.learn(total_timesteps=timesteps, progress_bar=True)
@@ -15,9 +15,9 @@ def train_dqn(save_path=DQN_PATH, timesteps=500_000, seed=SEED) -> DQNAgent:
     return DQNAgent(save_path)
 
 
-def train_ppo(save_path=PPO_PATH, timesteps=1_000_000, seed=SEED,
+def train_ppo(save_path=PPO_PATH, timesteps=1_000_000, train_seed=TRAIN_SEEDS[0],
               continuous=True, n_envs=16) -> PPOAgent:
-    env = make_vec_env(LunarLanderEnvironment, n_envs=n_envs, seed=seed, env_kwargs=dict(continuous=continuous, initial_force=(0.0,0.0)))
+    env = make_vec_env(LunarLanderEnvironment, n_envs=n_envs, seed=train_seed, env_kwargs=dict(continuous=continuous, initial_force=(0.0, 0.0)))
     # Iperparametri di RL Zoo per LunarLander
     model = PPO(
         "MlpPolicy", env,
@@ -27,7 +27,7 @@ def train_ppo(save_path=PPO_PATH, timesteps=1_000_000, seed=SEED,
         gamma=0.999,
         gae_lambda=0.98,
         ent_coef=0.01,
-        seed=seed,
+        seed=train_seed,
         verbose=0,
         device="cpu"
     )
@@ -39,9 +39,5 @@ def train_ppo(save_path=PPO_PATH, timesteps=1_000_000, seed=SEED,
 
 
 if __name__ == "__main__":
-    import sys
-    algo = sys.argv[1] if len(sys.argv) > 1 else "dqn"
-    if algo == "ppo":
-        train_ppo()
-    else:
-        train_dqn()
+    for seed in TRAIN_SEEDS:
+        train_ppo(save_path=f"{PPO_PATH}_{seed}", train_seed=seed)
