@@ -53,7 +53,6 @@ def simulate(
     initial_fy: float | None = None,
     seed: int = SEED,
     max_steps: int = MAX_STEPS,
-    max_steps: int = MAX_STEPS,
     render_mode: str | None = None,
 ) -> Trace:
     if initial_fx is None and initial_fy is None:
