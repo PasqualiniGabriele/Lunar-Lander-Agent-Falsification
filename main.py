@@ -4,7 +4,7 @@ from src.config import SEED
 
 # Create environment
 # PPO/Random/Human -> continuous=True ; DQN -> continuous=False
-env = LunarLanderEnvironment(seed=SEED, continuous=True, max_steps=10000)
+env = LunarLanderEnvironment(seed=SEED, continuous=True, max_steps=10000, render_mode="human")
 
 # Create agent
 agent = PPOAgent()  # percorso preso da src/config.py
