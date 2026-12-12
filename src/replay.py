@@ -6,13 +6,14 @@ import staliro.specifications.rtamt as st_rtamt
 from staliro import Trace as StaliroTrace
 
 from src.agent import PPOAgent
-from src.config import PROJECT_ROOT
+from src.config import PROJECT_ROOT, REPLAY_SEED, REPLAY_OPTIMIZER, REPLAY_SPECIFICATION
 from src.falsification import COLUMN_MAP, format_params, params, stl_specifications
 from src.simulation import simulate
 
 # usage: python -m src.replay <seed> <optimizer> <spec>
 # e.g.:  python -m src.replay 1 dual_annealing LANDING_TIME
-seed, optimizer_name, spec_name = sys.argv[1], sys.argv[2], sys.argv[3]
+seed, optimizer_name = REPLAY_SEED, REPLAY_OPTIMIZER
+spec_name = list(stl_specifications)[REPLAY_SPECIFICATION]
 
 with open(
     PROJECT_ROOT / "experiments" / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
