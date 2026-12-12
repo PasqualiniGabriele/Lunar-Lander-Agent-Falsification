@@ -21,6 +21,7 @@ STATE_NAMES = [
     "angular_velocity",
     "left_leg",
     "right_leg",
+    "t"
 ]
 
 # Failure categories (as defined in the assignment)
@@ -127,9 +128,11 @@ def simulate(
     states = np.asarray(states, dtype=np.float64)
     acc = np.gradient(states[:, 2:4], DT, axis=0)  # d(vx)/dt, d(vy)/dt
     states = np.hstack([states[:, :4], acc, states[:, 4:]])
-    
+    times = np.arange(len(states)) * DT
+    states = np.column_stack([states, times])
+
     return Trace(
-        times=np.arange(len(states)) * DT,
+        times=times,
         states=states,
         actions=np.asarray(actions, dtype=np.float64),
         rewards=np.asarray(rewards, dtype=np.float64),
@@ -147,6 +150,6 @@ if __name__ == "__main__":
         turbulence_power=0,
         agent=PPOAgent(),
         render_mode="human",
-        initial_fx=300,
-        initial_fy=1000,
+        initial_fx=0,
+        initial_fy=0,
     )
