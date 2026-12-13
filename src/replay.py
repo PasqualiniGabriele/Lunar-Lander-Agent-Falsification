@@ -18,10 +18,11 @@ from src.simulation import simulate
 
 def find_simulation(agent_name: str, seed, optimizer_name: str, spec_name: str,
                     iteration: tuple[int, int] | None = None) -> dict:
-    """Row of the CSV: the worst simulation, or the given (run, iteration)."""
-    path = EXPERIMENTS_DIR / agent_name / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
+    """Row of the CSV: the worst simulation (of one seed, or of all seeds if seed is None),
+    or the given (run, iteration) of that seed."""
+    path = EXPERIMENTS_DIR / agent_name / optimizer_name / f"{spec_name}.csv"
     with open(path) as f:
-        rows = list(csv.DictReader(f))
+        rows = [r for r in csv.DictReader(f) if seed is None or int(r["seed"]) == seed]
     if iteration is None:
         return min(rows, key=lambda r: float(r["robustness"]))
     run, it = iteration
@@ -40,7 +41,7 @@ def replay(row: dict, spec_name: str, pilot_name: str) -> None:
     legs = sim.states[:, [COLUMN_MAP["left_leg"], COLUMN_MAP["right_leg"]]] > 0.5
     y, vx, vy = (sim.states[-1, COLUMN_MAP[k]] for k in ("y", "vx", "vy"))
 
-    print(f"\trun {row['run']} | iteration {row['iteration']}")
+    print(f"\tseed {row['seed']} | run {row['run']} | iteration {row['iteration']}")
     print(f"\tspecification       = {SPECIFICATIONS[spec_name]}")
     print(f"\trobustness (csv)    = {float(row['robustness']):.3f}")
     print(f"\trobustness (replay) = {robustness:.3f}   (flown by {pilot_name})")
@@ -60,5 +61,5 @@ if __name__ == "__main__":
     spec_name = list(SPECIFICATIONS)[REPLAY_SPEC]
 
     row = find_simulation(agent_name, REPLAY_SEED, REPLAY_OPTIMIZER, spec_name, REPLAY_ITERATION)
-    print(f"\n=== REPLAY {agent_name} | {spec_name} | {REPLAY_OPTIMIZER} | seed {REPLAY_SEED} ===")
+    print(f"\n=== REPLAY {agent_name} | {spec_name} | {REPLAY_OPTIMIZER} ===")
     replay(row, spec_name, pilot_name)
