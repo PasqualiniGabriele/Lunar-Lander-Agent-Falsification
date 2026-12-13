@@ -54,7 +54,6 @@ def fit_distributions(agent: str) -> dict[str, tuple[np.ndarray, np.ndarray, int
         else:
             distributions[spec] = (x, kde_cov, len(x))
             kind = "KDE"
-        print(f"{spec}: {len(x)} random counterexamples -> {kind}")
     return distributions
 
 
