@@ -27,16 +27,17 @@ ITERATIONS = 100
 # STL SPECIFICATIONS
 # =============================================================================
 SPECIFICATIONS = {
-    "0_LANDING_TIME": "eventually[0:11.730] always ((left_leg > 0.5) and (right_leg > 0.5))",
-    "1_LANDING_PLACE": "eventually[0:10] always (((left_leg > 0.5) and (right_leg > 0.5)) -> (abs(x) < 0.2))",
-    "2_LANDING_FLAT": "always ((y<0.2) -> (abs(angle) < 0.284))",
-    "3_SOFT_LANDING": "always ((y<0.1) -> (ay < 5.017))",
-    "4_VELOCITY_LAND": "always ((y < 0.2) -> (abs(vy) < 0.525))",
+    "0_LANDING_TIME": "eventually[0:9.7] always ((left_leg > 0.5) and (right_leg > 0.5) and (abs(vy) < 0.1))",
+    "1_LANDING_PLACE": "always (((left_leg > 0.5) and (right_leg > 0.5)) -> (abs(x) < 0.2))",
+    "2_LANDING_FLAT": "always ((y < 0.2) -> (abs(angle) < 0.39))",
+    "3_LANDING_SOFT": "always ((y < 0.1) -> (ay < 8.5))",
+    "4_LANDING_SLOW": "always ((y < 0.2) -> (abs(vy) < 0.51))",
     "5_STABLE_TILT": "always ((abs(angle) > 0.2) -> eventually[0:2] (abs(angle) < 0.2))",
-    "6_MAX_TILT": "always (abs(angle) < 0.284)",
-    "7_MAX_ACC": "eventually[0:1] always ((y > 0.1) -> ((abs(ax) < 1.138) and (abs(ay) < 1.904)))",
+    "6_MAX_TILT": "always (abs(angle) < 0.39)",
+    "7_MAX_ACC": "eventually[0:1] always ((y > 0.1) -> ((abs(ax) < 1.12) and (abs(ay) < 1.70)))",
+    "8_STAY_IN_AREA": "always (abs(x) < 0.9)",
 }
-TEST_SPECS = [0, 1, 2, 3, 4, 5, 6, 7]   # indices of the specifications to falsify
+TEST_SPECS = [0, 1, 2, 3, 4, 5, 6, 7, 8]   # indices of the specifications to falsify
 
 # =============================================================================
 # TRAINING / FINE-TUNING
