@@ -1,7 +1,9 @@
 import gymnasium as gym
 from gymnasium.envs.box2d import lunar_lander as ll
-
+import numpy as np
+from typing import cast
 from src.config import MAX_STEPS, SEED
+from gymnasium.envs.box2d.lunar_lander import LunarLander
 
 
 class LunarLanderEnvironment(gym.Wrapper):
@@ -57,3 +59,31 @@ class LunarLanderEnvironment(gym.Wrapper):
         if fx != 0.0 or fy != 0.0:
             self.env.unwrapped.lander.ApplyForceToCenter((fx, fy), True)
         return obs, info
+
+class AdversarialEnv(LunarLanderEnvironment):
+
+    def __init__(self, distributions, ranges, p_adversarial=0.5, **kwargs):
+        super().__init__(**kwargs)
+        self.distributions = distributions    # list of (mean, cov), one per specification
+        self.ranges = ranges                  # {param: (low, high)}
+        self.p_adversarial = p_adversarial
+        self.rng = np.random.default_rng(self.default_seed)
+
+    def reset(self, seed=None, options=None):
+        if seed is not None:
+            self.rng = np.random.default_rng(seed)
+        u = cast(LunarLander, self.env.unwrapped)
+
+        if self.distributions and self.rng.random() < self.p_adversarial:
+            ran_distro = self.rng.integers(len(self.distributions))
+            mean, cov = self.distributions[ran_distro]
+            sample = self.rng.multivariate_normal(mean, cov)
+            p = {k: float(np.clip(v, *self.ranges[k])) for k, v in zip(self.ranges, sample)}
+            u.wind_power, u.turbulence_power, u.gravity = p["wind_power"], p["turbulence_power"], p["gravity"]
+            self.initial_force = (p["initial_fx"], p["initial_fy"])
+        else:
+            u.wind_power, u.turbulence_power, u.gravity = 0.0, 0.0, -10.0
+            self.initial_force = (0.0, 0.0)
+
+        u.enable_wind = u.wind_power > 0 or u.turbulence_power > 0
+        return super().reset(seed=seed, options=options)
