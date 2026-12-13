@@ -5,20 +5,23 @@ from pathlib import Path
 #          analysis, evaluate)
 # =============================================================================
 # id 1 -> agents/ppo_s1   |   id "1_ft1" -> agents/ppo_s1_ft1
-AGENT_IDS = (1,)
+AGENT_IDS = (1, 2, 3)
 
 # =============================================================================
-# REPLAY  (python -m src.replay)
+# FALSIFICATION
 # =============================================================================
-# the worst simulation of this falsification result...
-REPLAY_AGENT_ID = 1
-REPLAY_SEED = 402                   # optimizer seed
-REPLAY_OPTIMIZER = "dual_annealing"
-REPLAY_SPEC = 2                     # index in SPECIFICATIONS
-REPLAY_ITERATION = None             # (run, iteration) to replay that simulation instead of the worst
-
-# ...flown by this agent (None = the same agent), e.g. "1_ft1"
-REPLAY_PILOT_ID = None
+# search space of the environmental parameters
+SEARCH_RANGES = {
+    "wind_power": (0.0, 10.0),
+    "gravity": (-11.9, -5.0),
+    "turbulence_power": (0.0, 2.0),
+    "initial_fx": (-300.0, 300.0),
+    "initial_fy": (-300.0, 300.0),
+}
+OPTIMIZERS = ("dual_annealing", "uniform_random")
+OPTIMIZER_SEEDS = tuple(range(1, 11))    # repetitions; full set: (13, 28, 42, 67, 402, 2048)
+RUNS = 1
+ITERATIONS = 150
 
 # =============================================================================
 # STL SPECIFICATIONS
@@ -36,27 +39,13 @@ SPECIFICATIONS = {
 TEST_SPECS = [0, 1, 2, 3, 4, 5, 6, 7]   # indices of the specifications to falsify
 
 # =============================================================================
-# FALSIFICATION
-# =============================================================================
-# search space of the environmental parameters
-SEARCH_RANGES = {
-    "wind_power": (0.0, 10.0),
-    "gravity": (-11.9, -5.0),
-    "turbulence_power": (0.0, 2.0),
-    "initial_fx": (-300.0, 300.0),
-    "initial_fy": (-300.0, 300.0),
-}
-OPTIMIZERS = ("dual_annealing", "uniform_random")
-OPTIMIZER_SEEDS = (402, 67)       # repetitions; full set: (13, 28, 42, 67, 402, 2048)
-RUNS = 2
-ITERATIONS = 250
-
-# =============================================================================
 # TRAINING / FINE-TUNING
 # =============================================================================
 TRAIN_TIMESTEPS = 1_000_000       # training.py: new agent ppo_s<id>, trained with seed <id>
 FINETUNE_TIMESTEPS = 500_000      # finetune.py: creates ppo_s<id>_ft1
 P_ADVERSARIAL = 0.5               # share of fine-tuning episodes with falsifying conditions
+FINETUNE_ROUNDS = 2               # main.py: ppo_s<id> -> _ft1 -> _ft2
+OVERWRITE = False                 # main.py: False = skip agents / results that already exist
 
 # =============================================================================
 # SIMULATION
@@ -80,3 +69,16 @@ def ppo_name(agent_id) -> str:
 
 
 AGENTS = [ppo_name(i) for i in AGENT_IDS]
+
+# =============================================================================
+# REPLAY  (python -m src.replay)
+# =============================================================================
+# the worst simulation of this falsification result...
+REPLAY_AGENT_ID = "2_ft3"
+REPLAY_SEED = 40267                 # optimizer seed (None = worst over all seeds)
+REPLAY_OPTIMIZER = "dual_annealing"
+REPLAY_SPEC = 0                     # index in SPECIFICATIONS
+REPLAY_ITERATION = None             # (run, iteration) to replay that simulation instead of the worst
+
+# ...flown by this agent (None = the same agent), e.g. "1_ft1"
+REPLAY_PILOT_ID = None
