@@ -6,17 +6,21 @@ import staliro.specifications.rtamt as st_rtamt
 from staliro import Trace as StaliroTrace
 
 from src.agent import PPOAgent
-from src.config import PROJECT_ROOT, EXPERIMENTS_DIR, REPLAY_SEED, REPLAY_OPTIMIZER, REPLAY_SPECIFICATION
-from src.falsification import COLUMN_MAP, format_params, params, stl_specifications
+from src.config import (PROJECT_ROOT, AGENTS_DIR, EXPERIMENTS_DIR, REPLAY_SEED, REPLAY_OPTIMIZER,
+                        REPLAY_SPECIFICATION, REPLAY_AGENT, REPLAY_RUN, REPLAY_ITERATION)
+from src.falsification import COLUMN_MAP, format_params, SEARCH_RANGES, SPECIFICATIONS
 from src.simulation import simulate
 
 
-
 if __name__ == "__main__":
+    if REPLAY_RUN is not None and REPLAY_ITERATION is not None:
+        replay_simulation(REPLAY_AGENT, REPLAY_SEED, REPLAY_OPTIMIZER,
+                          list(SPECIFICATIONS)[REPLAY_SPECIFICATION], REPLAY_RUN, REPLAY_ITERATION)
+        raise SystemExit
     # usage: python -m src.replay <seed> <optimizer> <spec>
     # e.g.:  python -m src.replay 1 dual_annealing LANDING_TIME
     seed, optimizer_name = REPLAY_SEED, REPLAY_OPTIMIZER
-    spec_name = list(stl_specifications)[REPLAY_SPECIFICATION]
+    spec_name = list(SPECIFICATIONS)[REPLAY_SPECIFICATION]
 
     with open(
         EXPERIMENTS_DIR / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
@@ -24,7 +28,7 @@ if __name__ == "__main__":
         rows = list(csv.DictReader(f))
 
     worst = min(rows, key=lambda r: float(r["robustness"]))
-    worst_params = {k: float(worst[k]) for k in params}
+    worst_params = {k: float(worst[k]) for k in SEARCH_RANGES}
     n_same = sum(
         np.isclose(float(r["robustness"]), float(worst["robustness"])) for r in rows
     )
@@ -34,7 +38,7 @@ if __name__ == "__main__":
     sim = simulate(agent=agent, **worst_params)
     trace = StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
     robustness = (
-        st_rtamt.parse_dense(stl_specifications[spec_name], COLUMN_MAP)
+        st_rtamt.parse_dense(SPECIFICATIONS[spec_name], COLUMN_MAP)
         .evaluate(trace)
         .value
     )
