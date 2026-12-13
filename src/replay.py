@@ -6,7 +6,7 @@ import staliro.specifications.rtamt as st_rtamt
 from staliro import Trace as StaliroTrace
 
 from src.agent import PPOAgent
-from src.config import PROJECT_ROOT, REPLAY_SEED, REPLAY_OPTIMIZER, REPLAY_SPECIFICATION
+from src.config import PROJECT_ROOT, EXPERIMENTS_DIR, REPLAY_SEED, REPLAY_OPTIMIZER, REPLAY_SPECIFICATION
 from src.falsification import COLUMN_MAP, format_params, params, stl_specifications
 from src.simulation import simulate
 
@@ -19,7 +19,7 @@ if __name__ == "__main__":
     spec_name = list(stl_specifications)[REPLAY_SPECIFICATION]
 
     with open(
-        PROJECT_ROOT / "experiments" / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
+        EXPERIMENTS_DIR / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
     ) as f:
         rows = list(csv.DictReader(f))
 

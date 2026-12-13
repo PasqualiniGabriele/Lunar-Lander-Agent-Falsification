@@ -1,22 +1,30 @@
 from pathlib import Path
 
 SEED = 42
-TRAIN_SEEDS = (1, 2)
+TRAIN_SEEDS = (1, 2, 3)
 MAX_STEPS = 1000
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 AGENTS_DIR = PROJECT_ROOT / "agents"
-DQN_PATH = AGENTS_DIR / "dqn_lunar"
-PPO_PATH = AGENTS_DIR / "ppo_lunar"
+
+# agent to falsify / replay / analyse: folder name inside agents/
+AGENT = "ppo_s3"
+AGENTS = [f"ppo_s{i}" for i in TRAIN_SEEDS]
+
+
+PPO_PATH = AGENTS_DIR / AGENT / "model"
+DQN_PATH = AGENTS_DIR / "dqn" / "model"
+EXPERIMENTS_DIR = PROJECT_ROOT / "experiments" / AGENT
+PLOTS_DIR = PROJECT_ROOT / "plots" / AGENT
 
 
 SEEDS = (42,)
 RUNS = 1
-ITERATIONS = 10
+ITERATIONS = 100
 OPTIMIZERS = ("dual_annealing", "uniform_random")
 
 REPLAY_SEED = SEEDS[0]
 REPLAY_OPTIMIZER = OPTIMIZERS[0]
-REPLAY_SPECIFICATION = 0
+REPLAY_SPECIFICATION = 2
 
 SPECIFICATIONS = {
     # 0

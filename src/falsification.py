@@ -8,7 +8,7 @@ from staliro.models import Result as ModelResult
 from staliro import BlackboxInputs, TestOptions, blackbox, staliro
 
 from src.agent import PPOAgent
-from src.config import (MAX_STEPS, PROJECT_ROOT, SEED, SEEDS, RUNS, ITERATIONS,
+from src.config import (MAX_STEPS, PROJECT_ROOT, EXPERIMENTS_DIR, SEED, SEEDS, RUNS, ITERATIONS,
                         OPTIMIZERS, SPECIFICATIONS, TEST_SPECS)
 from src.simulation import DT, STATE_NAMES, simulate
 
@@ -73,7 +73,7 @@ def falsify(
 
 
 def save_results(results, spec_name: str, optimizer_name: str, seed: int) -> Path:
-    out_dir = PROJECT_ROOT / "experiments" / f"seed_{seed}" / optimizer_name
+    out_dir = EXPERIMENTS_DIR / f"seed_{seed}" / optimizer_name
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{spec_name}.csv"
 

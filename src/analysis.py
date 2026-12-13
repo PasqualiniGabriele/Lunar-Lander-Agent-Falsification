@@ -2,17 +2,15 @@
 Analysis of the falsification results.
 
 usage: python -m src.analysis
-reads:  experiments/seed_*/<optimizer>/<SPEC>.csv
-writes: experiments/summary.csv, plots/*.png
+reads:  experiments/<AGENT>/seed_*/<optimizer>/<SPEC>.csv
+writes: experiments/<AGENT>/summary.csv, plots/<AGENT>/*.png
 """
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from src.config import PROJECT_ROOT
+from src.config import EXPERIMENTS_DIR, PLOTS_DIR
 
-EXPERIMENTS_DIR = PROJECT_ROOT / "experiments"
-PLOTS_DIR = PROJECT_ROOT / "plots"
 
 OPT_COLORS = {"dual_annealing": "tab:blue", "uniform_random": "tab:orange"}
 CAT_COLORS = {"crash": "tab:red", "drift_away": "tab:purple",
@@ -59,7 +57,7 @@ def save_summary(df: pd.DataFrame, params: list[str]) -> None:
 
 
 def save_plot(name: str) -> None:
-    PLOTS_DIR.mkdir(exist_ok=True)
+    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
     plt.tight_layout()
     plt.savefig(PLOTS_DIR / f"{name}.png", dpi=150)
     plt.close()
