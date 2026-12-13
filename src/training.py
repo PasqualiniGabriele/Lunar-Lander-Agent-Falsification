@@ -1,10 +1,9 @@
 import json
-
 import gymnasium as gym
 from stable_baselines3 import DQN, PPO
 from stable_baselines3.common.env_util import make_vec_env
 from src.agent import DQNAgent, PPOAgent
-from src.config import AGENTS_DIR, DQN_PATH, TRAIN_SEEDS
+from src.config import *
 from src.environment import LunarLanderEnvironment
 
 
