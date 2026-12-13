@@ -17,6 +17,7 @@ from matplotlib.patches import Ellipse
 
 from src.config import AGENTS, SEARCH_RANGES
 from src.finetune import fit_distributions, lineage
+from src.simulation import FailureCategory
 
 OUT_DIR = PLOTS_DIR / "analysis"
 
@@ -24,6 +25,15 @@ OUT_DIR = PLOTS_DIR / "analysis"
 SEED_COLORS = {1: "#1b64be", 2: "#b07be8", 3: "#008a17"}
 SEED_MARKERS = {1: ".", 2: ".", 3: "."}
 TEXT_COLOR = "#333333"
+
+# one colour per final state (validated to stay distinguishable for colour-blind readers too)
+CAT_COLORS = {
+    FailureCategory.LANDED_IN: "#008a17",
+    FailureCategory.LANDED_OUT: "#b07be8",
+    FailureCategory.CRASH: "#ec4647",
+    FailureCategory.DRIFT_AWAY: "#f2a600",
+    FailureCategory.HOVERING: "#1b64be",
+}
 OPT_COLORS = {"dual_annealing": "#1b64be", "uniform_random": "#f47230"}
 GRID_COLOR = "#e5e5e5"
 CEX_COLOR = "#1b64be"   # counterexamples
@@ -255,6 +265,35 @@ def plot_gaussian_fit(agent: str) -> None:
         save_plot(f"3_gaussian/{agent}/{spec}")
 
 
+def plot_final_states(df: pd.DataFrame) -> None:
+    """Pie chart of the final states, one per agent (random sampling only, unique conditions)."""
+    params = list(SEARCH_RANGES)
+    rnd = df[df["optimizer"] == "uniform_random"].drop_duplicates(subset=["agent", *params])
+    agents = sorted(rnd["agent"].unique())
+
+    cols = min(len(agents), 4)
+    rows = int(np.ceil(len(agents) / cols))
+    fig, axes = plt.subplots(rows, cols, figsize=(3.6 * cols, 3.6 * rows), squeeze=False)
+
+    for ax, agent in zip(axes.flat, agents):
+        counts = rnd.loc[rnd["agent"] == agent, "category"].value_counts()
+        counts = counts.reindex([c for c in FailureCategory if c in counts.index])   # fixed order
+        ax.pie(counts.values, colors=[CAT_COLORS.get(c, "gray") for c in counts.index],
+               autopct=lambda pct: f"{pct:.0f}%" if pct >= 3 else "", pctdistance=0.75,
+               startangle=90, counterclock=False,
+               wedgeprops=dict(edgecolor="white", linewidth=2), textprops=dict(fontsize=8))
+        ax.set_title(f"{agent}\n({counts.sum()} simulations)", fontsize=9, color=TEXT_COLOR)
+    for ax in list(axes.flat)[len(agents):]:
+        ax.axis("off")
+
+    handles = [plt.Rectangle((0, 0), 1, 1, color=CAT_COLORS[c]) for c in FailureCategory]
+    fig.legend(handles, [c.value for c in FailureCategory], loc="lower center",
+               ncol=len(FailureCategory), frameon=False)
+    fig.suptitle("Final states over random environmental conditions", color=TEXT_COLOR)
+    plt.subplots_adjust(bottom=0.12)
+    save_plot("7_final_states")
+
+
 # ----------------------------------------------------------------------------- main
 
 if __name__ == "__main__":
@@ -263,3 +302,4 @@ if __name__ == "__main__":
     for agent in AGENTS:
         plot_gaussian_fit(agent)
     plot_optimizer_comparison(df)
+    plot_final_states(df)
