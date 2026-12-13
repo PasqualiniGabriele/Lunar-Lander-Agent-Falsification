@@ -1,0 +1,15 @@
+{
+  "algo": "PPO",
+  "parent": "ppo_s3",
+  "train_seed": 42,
+  "timesteps": 500000,
+  "p_adversarial": 0.5,
+  "specs_used": [
+    "0_LANDING_TIME",
+    "1_LANDING_PLACE",
+    "2_LANDING_FLAT",
+    "3_SOFT_LANDING",
+    "5_STABLE_TILT",
+    "6_MAX_TILT"
+  ]
+}
