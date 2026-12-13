@@ -97,12 +97,19 @@ def plot_counterexamples_per_version(df: pd.DataFrame) -> None:
     style_axes(ax)
     save_plot("1_counterexamples_per_version")
 
-def plot_counterexamples_per_spec(df: pd.DataFrame) -> None:
-    """For each specification: one stacked bar per model version, one segment per training seed."""
-    counts = df.groupby(["specification", "version", "train_seed"])["violated"].sum()
+def plot_counterexamples_per_spec(df: pd.DataFrame, optimizer: str | None = None) -> None:
+    """For each specification and model version: % of falsification attempts (optimizer seed x run)
+    that found at least one counterexample. Bar = mean over training seeds, dots = each training seed.
+    optimizer=None uses both optimizers."""
+    if optimizer is not None:
+        df = df[df["optimizer"] == optimizer]
+    attempts = df.groupby(["specification", "version", "train_seed", "optimizer", "seed", "run"])["violated"].any()
+    rate = attempts.groupby(["specification", "version", "train_seed"]).mean() * 100
+
     specs = sorted(df["specification"].unique())
     versions = sorted(df["version"].unique())
     seeds = sorted(df["train_seed"].unique())
+    offsets = np.linspace(-0.25, 0.25, len(seeds))   # dots side by side inside the bar
 
     group_width = len(versions) + 1            # one empty slot between specifications
     fig, ax = plt.subplots(figsize=(1.3 * len(specs) * len(versions) / 2 + 2, 4.5))
@@ -111,13 +118,12 @@ def plot_counterexamples_per_spec(df: pd.DataFrame) -> None:
     for i, spec in enumerate(specs):
         for j, version in enumerate(versions):
             x = i * group_width + j
-            bottom = 0
-            for seed in seeds:
-                value = counts.get((spec, version, seed), 0)
-                ax.bar(x, value, bottom=bottom, width=0.85, color=SEED_COLORS.get(seed, "gray"),
-                       edgecolor="white", linewidth=1.5,
-                       label=f"seed {seed}" if i == 0 and j == 0 else None)
-                bottom += value
+            values = [rate.get((spec, version, s), np.nan) for s in seeds]
+            ax.bar(x, np.nanmean(values), width=0.85, color="#d9d9d9", edgecolor="white", linewidth=1.5)
+            for k, (seed, value) in enumerate(zip(seeds, values)):
+                ax.scatter(x + offsets[k], value, color=SEED_COLORS.get(seed, "gray"),
+                           marker=SEED_MARKERS.get(seed, "o"), s=28, zorder=3,
+                           label=f"seed {seed}" if i == 0 and j == 0 else None)
             bar_x.append(x)
             bar_labels.append(version_label(version))
 
@@ -127,11 +133,60 @@ def plot_counterexamples_per_spec(df: pd.DataFrame) -> None:
                 ha="center", va="top", color=TEXT_COLOR, fontsize=9)
 
     ax.set_xticks(bar_x, bar_labels, fontsize=8)
-    ax.set_ylabel("counterexamples found (total)", color=TEXT_COLOR)
+    ax.set_ylim(0, 105)
+    ax.set_ylabel("attempts with a counterexample (%)", color=TEXT_COLOR)
     ax.legend(frameon=False, title="training seed")
     style_axes(ax)
     plt.subplots_adjust(bottom=0.25)
-    save_plot("2_counterexamples_per_spec")
+    save_plot(f"2_falsification_rate_per_spec{'_' + optimizer if optimizer else ''}")
+    
+def plot_optimizer_comparison(df: pd.DataFrame) -> None:
+    """Base models only: % of attempts (optimizer seed x run, all base agents) that found
+    at least one counterexample, one bar per optimizer for each specification.
+    Each bar is split by training seed; the total height is unchanged."""
+    base = df[df["version"] == 0]
+    attempts = base.groupby(["specification", "optimizer", "train_seed", "seed", "run"])["violated"].any()
+    found = attempts.groupby(["specification", "optimizer", "train_seed"]).sum()
+    totals = attempts.groupby(["specification", "optimizer"]).count()
+
+    specs = sorted(base["specification"].unique())
+    opts = list(OPT_COLORS)
+    short = {"dual_annealing": "DA", "uniform_random": "RS"}
+    seeds = sorted(base["train_seed"].unique())
+    group_width = len(opts) + 1
+
+    fig, ax = plt.subplots(figsize=(1.1 * len(specs) + 2, 4.5))
+    bar_x, bar_labels = [], []
+    for i, spec in enumerate(specs):
+        for j, opt in enumerate(opts):
+            x = i * group_width + j
+            n_total = totals.get((spec, opt), 0)
+            bottom = 0.0
+            for seed in seeds:
+                pct = 100 * found.get((spec, opt, seed), 0) / n_total if n_total else 0
+                ax.bar(x, pct, bottom=bottom, width=0.85, color=SEED_COLORS.get(seed, "gray"),
+                       edgecolor="white", linewidth=1.5,
+                       label=f"seed {seed}" if i == 0 and j == 0 else None)
+                bottom += pct
+            n_found = sum(found.get((spec, opt, s), 0) for s in seeds)
+            ax.text(x, bottom + 1.5, f"{int(n_found)}/{int(n_total)}", ha="center", va="bottom",
+                    fontsize=7, color=TEXT_COLOR)
+            bar_x.append(x)
+            bar_labels.append(short.get(opt, opt))
+
+        center = i * group_width + (len(opts) - 1) / 2
+        ax.text(center, -0.10, spec, transform=ax.get_xaxis_transform(),
+                ha="center", va="top", color=TEXT_COLOR, fontsize=9)
+
+    ax.set_xticks(bar_x, bar_labels, fontsize=8)
+    ax.set_ylim(0, 110)
+    ax.set_ylabel("attempts with a counterexample (%)", color=TEXT_COLOR)
+    ax.set_title("Base models: how often each optimizer finds a counterexample\n"
+                 "DA = dual annealing, RS = random sampling", color=TEXT_COLOR, fontsize=10)
+    ax.legend(frameon=False, title="training seed")
+    style_axes(ax)
+    plt.subplots_adjust(bottom=0.22)
+    save_plot("6_optimizer_comparison_base")
 
 def draw_ellipse(ax, mean, cov, n_std, **kwargs) -> None:
     """n_std-sigma ellipse of a 2D Gaussian."""
@@ -204,8 +259,4 @@ def plot_gaussian_fit(agent: str) -> None:
 
 if __name__ == "__main__":
     df = load_results()
-    plot_counterexamples_per_version(df)
-    plot_counterexamples_per_spec(df)
-    for agent in AGENTS:
-        plot_gaussian_fit(agent)
-    print(f"plots saved to {OUT_DIR}")
+    plot_optimizer_comparison(df)
