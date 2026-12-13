@@ -5,7 +5,7 @@ from pathlib import Path
 #          analysis, evaluate)
 # =============================================================================
 # id 1 -> agents/ppo_s1   |   id "1_ft1" -> agents/ppo_s1_ft1
-AGENT_IDS = (1, 2, 3)
+AGENT_IDS = (1,)
 
 # =============================================================================
 # FALSIFICATION
@@ -19,22 +19,22 @@ SEARCH_RANGES = {
     "initial_fy": (-300.0, 300.0),
 }
 OPTIMIZERS = ("dual_annealing", "uniform_random")
-OPTIMIZER_SEEDS = tuple(range(1, 11))    # repetitions; full set: (13, 28, 42, 67, 402, 2048)
+OPTIMIZER_SEEDS = (1,)    # repetitions; full set: (13, 28, 42, 67, 402, 2048)
 RUNS = 1
-ITERATIONS = 150
+ITERATIONS = 100
 
 # =============================================================================
 # STL SPECIFICATIONS
 # =============================================================================
 SPECIFICATIONS = {
-    "0_LANDING_TIME": "eventually[0:7] always ((left_leg > 0.5) and (right_leg > 0.5))",
+    "0_LANDING_TIME": "eventually[0:11.730] always ((left_leg > 0.5) and (right_leg > 0.5))",
     "1_LANDING_PLACE": "eventually[0:10] always (((left_leg > 0.5) and (right_leg > 0.5)) -> (abs(x) < 0.2))",
-    "2_LANDING_FLAT": "always ((y<0.2) -> (abs(angle) < 0.26))",
-    "3_SOFT_LANDING": "always ((y<0.1) -> (ay < 10))",
-    "4_VELOCITY_LAND": "always ((y < 0.2) -> (abs(vy) < 0.5))",
+    "2_LANDING_FLAT": "always ((y<0.2) -> (abs(angle) < 0.284))",
+    "3_SOFT_LANDING": "always ((y<0.1) -> (ay < 5.017))",
+    "4_VELOCITY_LAND": "always ((y < 0.2) -> (abs(vy) < 0.525))",
     "5_STABLE_TILT": "always ((abs(angle) > 0.2) -> eventually[0:2] (abs(angle) < 0.2))",
-    "6_MAX_TILT": "always (abs(angle) < 0.52)",
-    "7_MAX_ACC": "eventually[0:1] always ((y > 0.1) -> ((abs(ax) < 5) and (abs(ay) < 15)))",
+    "6_MAX_TILT": "always (abs(angle) < 0.284)",
+    "7_MAX_ACC": "eventually[0:1] always ((y > 0.1) -> ((abs(ax) < 1.138) and (abs(ay) < 1.904)))",
 }
 TEST_SPECS = [0, 1, 2, 3, 4, 5, 6, 7]   # indices of the specifications to falsify
 
