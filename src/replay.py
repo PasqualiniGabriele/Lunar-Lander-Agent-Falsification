@@ -1,64 +1,65 @@
-import csv
-import sys
+"""
+Replay of one simulation of a falsification result (settings in the REPLAY section of config).
 
-import numpy as np
+usage: python -m src.replay
+"""
+import csv
+
 import staliro.specifications.rtamt as st_rtamt
 from staliro import Trace as StaliroTrace
 
-from src.agent import PPOAgent
-from src.config import PROJECT_ROOT, EXPERIMENTS_DIR, REPLAY_SEED, REPLAY_OPTIMIZER, REPLAY_SPECIFICATION
-from src.falsification import COLUMN_MAP, format_params, params, stl_specifications
+from src.agent import load_ppo
+from src.config import (EXPERIMENTS_DIR, REPLAY_AGENT_ID, REPLAY_ITERATION, REPLAY_OPTIMIZER,
+                        REPLAY_PILOT_ID, REPLAY_SEED, REPLAY_SPEC, SEARCH_RANGES,
+                        SPECIFICATIONS, ppo_name)
+from src.falsification import COLUMN_MAP, format_params
 from src.simulation import simulate
 
 
+def find_simulation(agent_name: str, seed, optimizer_name: str, spec_name: str,
+                    iteration: tuple[int, int] | None = None) -> dict:
+    """Row of the CSV: the worst simulation (of one seed, or of all seeds if seed is None),
+    or the given (run, iteration) of that seed."""
+    path = EXPERIMENTS_DIR / agent_name / optimizer_name / f"{spec_name}.csv"
+    with open(path) as f:
+        rows = [r for r in csv.DictReader(f) if seed is None or int(r["seed"]) == seed]
+    if iteration is None:
+        return min(rows, key=lambda r: float(r["robustness"]))
+    run, it = iteration
+    return next(r for r in rows if int(r["run"]) == run and int(r["iteration"]) == it)
+
+
+def replay(row: dict, spec_name: str, pilot_name: str) -> None:
+    """Re-run the simulation of `row` with agent `pilot_name`, print a report, then show it."""
+    params = {k: float(row[k]) for k in SEARCH_RANGES}
+    agent = load_ppo(pilot_name)
+
+    sim = simulate(agent=agent, **params)
+    trace = StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
+    robustness = st_rtamt.parse_dense(SPECIFICATIONS[spec_name], COLUMN_MAP).evaluate(trace).value
+
+    legs = sim.states[:, [COLUMN_MAP["left_leg"], COLUMN_MAP["right_leg"]]] > 0.5
+    y, vx, vy = (sim.states[-1, COLUMN_MAP[k]] for k in ("y", "vx", "vy"))
+
+    print(f"\tseed {row['seed']} | run {row['run']} | iteration {row['iteration']}")
+    print(f"\tspecification       = {SPECIFICATIONS[spec_name]}")
+    print(f"\trobustness (csv)    = {float(row['robustness']):.3f}")
+    print(f"\trobustness (replay) = {robustness:.3f}   (flown by {pilot_name})")
+    print(f"\tparameters = \n{format_params(params)}")
+    print(f"\tcategory  = {sim.classify_outcome()}")
+    print(f"\tduration  = {sim.times[-1]:.2f} s  (terminated={sim.terminated}, truncated={sim.truncated})")
+    print(f"\tlegs down (steps): left={legs[:, 0].sum()}, right={legs[:, 1].sum()}, "
+          f"both={(legs[:, 0] & legs[:, 1]).sum()}")
+    print(f"\tfinal state: y={y:.3f}, vx={vx:.3f}, vy={vy:.3f}")
+
+    simulate(agent=agent, render_mode="human", **params)
+
 
 if __name__ == "__main__":
-    # usage: python -m src.replay <seed> <optimizer> <spec>
-    # e.g.:  python -m src.replay 1 dual_annealing LANDING_TIME
-    seed, optimizer_name = REPLAY_SEED, REPLAY_OPTIMIZER
-    spec_name = list(stl_specifications)[REPLAY_SPECIFICATION]
+    agent_name = ppo_name(REPLAY_AGENT_ID)
+    pilot_name = ppo_name(REPLAY_PILOT_ID) if REPLAY_PILOT_ID is not None else agent_name
+    spec_name = list(SPECIFICATIONS)[REPLAY_SPEC]
 
-    with open(
-        EXPERIMENTS_DIR / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
-    ) as f:
-        rows = list(csv.DictReader(f))
-
-    worst = min(rows, key=lambda r: float(r["robustness"]))
-    worst_params = {k: float(worst[k]) for k in params}
-    n_same = sum(
-        np.isclose(float(r["robustness"]), float(worst["robustness"])) for r in rows
-    )
-
-    # re-run the same simulation (no window) to inspect the trace
-    agent = PPOAgent()
-    sim = simulate(agent=agent, **worst_params)
-    trace = StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
-    robustness = (
-        st_rtamt.parse_dense(stl_specifications[spec_name], COLUMN_MAP)
-        .evaluate(trace)
-        .value
-    )
-
-    legs = sim.states[:, 8:10]
-    left, right = legs[:, 0] > 0.5, legs[:, 1] > 0.5
-    y, vx, vy = sim.states[-1, 1], sim.states[-1, 2], sim.states[-1, 3]
-
-    print(f"\n=== REPLAY {spec_name} | {optimizer_name} | seed {seed} ===")
-    print(
-        f"\trobustezza (csv)     = {float(worst['robustness']):.3f}  "
-        f"({n_same}/{len(rows)} simulazioni con lo stesso valore)"
-    )
-    print(f"\trobustezza (replay)  = {robustness:.3f}")
-    print(f"\tparametri = \n{format_params(worst_params)}")
-    print(f"\tcategoria = {sim.classify_outcome()}")
-    print(
-        f"\tdurata    = {sim.times[-1]:.2f} s  "
-        f"(terminated={sim.terminated}, truncated={sim.truncated}, ultima reward={sim.rewards[-1]:.0f})"
-    )
-    print(
-        f"\tgambe a terra (step): sinistra={left.sum()}, destra={right.sum()}, entrambe={(left & right).sum()}"
-    )
-    print(f"\tstato finale: y={y:.3f}, vx={vx:.3f}, vy={vy:.3f}")
-
-    # then watch it
-    simulate(agent=agent, render_mode="human", **worst_params)
+    row = find_simulation(agent_name, REPLAY_SEED, REPLAY_OPTIMIZER, spec_name, REPLAY_ITERATION)
+    print(f"\n=== REPLAY {agent_name} | {spec_name} | {REPLAY_OPTIMIZER} ===")
+    replay(row, spec_name, pilot_name)

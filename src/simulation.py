@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from enum import StrEnum
 
 import numpy as np
 
@@ -25,11 +26,19 @@ STATE_NAMES = [
 ]
 
 # Failure categories (as defined in the assignment)
-CRASH = "crash"
-DRIFT_AWAY = "drift_away"  # left the screen or landed outside the flags
-HOVERING = "hovering"  # time limit reached without landing
-LANDED = "landed"  # no physical failure
-FAILURE_CATEGORIES = [CRASH, DRIFT_AWAY, HOVERING, LANDED]
+class FailureCategory(StrEnum):
+    """How an episode ended. StrEnum: each member is also its string value (used in the CSVs)."""
+    LANDED_IN = "landed between flags"    # no physical failure
+    LANDED_OUT = "landed out of flags"
+    CRASH = "crash"                       # lander body touched the ground
+    DRIFT_AWAY = "drift_away"             # left the screen
+    HOVERING = "hovering"                 # time limit reached without landing
+
+
+# short names, used by classify_outcome
+LANDED_IN, LANDED_OUT = FailureCategory.LANDED_IN, FailureCategory.LANDED_OUT
+CRASH, DRIFT_AWAY, HOVERING = FailureCategory.CRASH, FailureCategory.DRIFT_AWAY, FailureCategory.HOVERING
+FAILURE_CATEGORIES = list(FailureCategory)
 
 
 @dataclass
@@ -65,8 +74,8 @@ class Trace:
             if np.isclose(last_reward, -100.0):
                 return CRASH  # lander body touched the ground
             if abs(x_final) > 0.2:
-                return DRIFT_AWAY  # landed outside the flags
-            return LANDED
+                return LANDED_OUT  # landed outside the flags
+            return LANDED_IN
 
         return HOVERING
 
@@ -82,6 +91,29 @@ def with_true_leg_contacts(env, obs) -> np.ndarray:
     for i, leg in enumerate(env.unwrapped.legs):
         obs[6 + i] = float(any(edge.contact.touching for edge in leg.contacts))
     return obs
+
+
+OBS_NAMES = ["x", "y", "vx", "vy", "angle", "angular_velocity", "left_leg", "right_leg"]
+_font = None
+
+
+def draw_state(state: np.ndarray, t: float) -> None:
+    """Write the current state on the top-left corner of the pygame window (render_mode='human')."""
+    global _font
+    import pygame
+
+    screen = pygame.display.get_surface()
+    if screen is None:
+        return
+    if _font is None:
+        pygame.font.init()
+        _font = pygame.font.SysFont("monospace", 13)
+
+    lines = [f"t                {t:6.2f} s"]
+    lines += [f"{name:<16} {value:7.3f}" for name, value in zip(OBS_NAMES, state)]
+    for i, line in enumerate(lines):
+        screen.blit(_font.render(line, True, (255, 255, 255), (0, 0, 0)), (5, 5 + 15 * i))
+    pygame.display.flip()
 
 
 def simulate(
@@ -120,6 +152,8 @@ def simulate(
         action = agent.operate(obs)
         obs, reward, terminated, truncated, _ = env.step(action)
         states.append(with_true_leg_contacts(env, obs))
+        if render_mode == "human":
+            draw_state(states[-1], (len(states) - 1) * DT)
         actions.append(action)
         rewards.append(reward)
 
@@ -142,13 +176,14 @@ def simulate(
 
 
 if __name__ == "__main__":
-    from src.agent import PPOAgent
+    from src.agent import load_ppo
+    from src.config import AGENTS
 
     trace = simulate(
         wind_power=0,
         gravity=-10.0,
         turbulence_power=0,
-        agent=PPOAgent(),
+        agent=load_ppo(AGENTS[0]),
         render_mode="human",
         initial_fx=0,
         initial_fy=0,

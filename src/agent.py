@@ -3,7 +3,7 @@ import numpy as np
 import pygame
 from gymnasium import spaces
 from stable_baselines3 import DQN, PPO
-from src.config import DQN_PATH, PPO_PATH, SEED
+from src.config import AGENTS_DIR, DQN_PATH, SEED
 
 class Agent(ABC):
     @abstractmethod
@@ -22,7 +22,7 @@ class RandomAgent(Agent):
 
 class DQNAgent(Agent):
     def __init__(self, model_path=DQN_PATH, env=None):
-        self.model = DQN.load(model_path, env=env)
+        self.model = DQN.load(model_path, env=env, device="cpu")
 
     def operate(self, observation) -> np.ndarray:
         action, _ = self.model.predict(observation, deterministic=True)
@@ -30,8 +30,8 @@ class DQNAgent(Agent):
 
 
 class PPOAgent(Agent):
-    def __init__(self, model_path=PPO_PATH, env=None):
-        self.model = PPO.load(model_path, env=env)
+    def __init__(self, model_path, env=None):
+        self.model = PPO.load(model_path, env=env, device="cpu")
 
     def operate(self, observation) -> np.ndarray:
         action, _ = self.model.predict(observation, deterministic=True)
@@ -63,3 +63,7 @@ class HumanAgent(Agent):
             dtype=np.float32
         )
 
+
+def load_ppo(name: str) -> PPOAgent:
+    """Load agents/<name>/model.zip"""
+    return PPOAgent(AGENTS_DIR / name / "model")

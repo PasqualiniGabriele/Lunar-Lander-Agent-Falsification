@@ -1,14 +1,13 @@
 import json
-
 import gymnasium as gym
 from stable_baselines3 import DQN, PPO
 from stable_baselines3.common.env_util import make_vec_env
 from src.agent import DQNAgent, PPOAgent
-from src.config import AGENTS_DIR, DQN_PATH, TRAIN_SEEDS
+from src.config import *
 from src.environment import LunarLanderEnvironment
 
 
-def train_dqn(save_path=DQN_PATH, timesteps=500_000, seed=TRAIN_SEEDS[0]) -> DQNAgent:
+def train_dqn(save_path=DQN_PATH, timesteps=500_000, seed=SEED) -> DQNAgent:
     env = gym.make("LunarLander-v3", continuous=False)
     model = DQN("MlpPolicy", env, seed=seed, verbose=0)
     model.learn(total_timesteps=timesteps, progress_bar=True)
@@ -18,7 +17,7 @@ def train_dqn(save_path=DQN_PATH, timesteps=500_000, seed=TRAIN_SEEDS[0]) -> DQN
     return DQNAgent(save_path)
 
 
-def train_ppo(name: str, timesteps=1_000_000, train_seed=TRAIN_SEEDS[0],
+def train_ppo(name: str, timesteps=TRAIN_TIMESTEPS, train_seed=SEED,
               continuous=True, n_envs=16, initial_force=(0.0, 0.0)) -> PPOAgent:
     """Train a PPO agent and save it in agents/<name>/ (model.zip + info.json)."""
     save_path = AGENTS_DIR / name / "model"
@@ -50,5 +49,8 @@ def train_ppo(name: str, timesteps=1_000_000, train_seed=TRAIN_SEEDS[0],
 
 
 if __name__ == "__main__":
-    for seed in TRAIN_SEEDS:
-        train_ppo(name=f"ppo_s{seed}", train_seed=seed)
+    for agent_id in AGENT_IDS:
+        if isinstance(agent_id, int):   # "1_ft1" etc. are created by finetune.py
+            train_ppo(name=ppo_name(agent_id), train_seed=agent_id)
+        else:
+            print(f"skipping {ppo_name(agent_id)}: not a base agent")
