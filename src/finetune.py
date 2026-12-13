@@ -16,11 +16,23 @@ from src.config import (AGENTS, AGENTS_DIR, EXPERIMENTS_DIR, FINETUNE_TIMESTEPS,
                         SEARCH_RANGES, SEED)
 from src.environment import AdversarialEnv
 
+import re
+
+def lineage(agent: str) -> list[str]:
+    """The agent and all its ancestors: ppo_s2_ft2 -> [ppo_s2, ppo_s2_ft1, ppo_s2_ft2]."""
+    m = re.fullmatch(r"(.*?)(?:_ft(\d+))?", agent)
+    base, k = m[1], int(m[2] or 0)
+    return [base] + [f"{base}_ft{i}" for i in range(1, k + 1)]
+
+def next_name(parent: str) -> str:
+    """ppo_s2 -> ppo_s2_ft1, ppo_s2_ft1 -> ppo_s2_ft2, ..."""
+    m = re.fullmatch(r"(.*)_ft(\d+)", parent)
+    return f"{m[1]}_ft{int(m[2]) + 1}" if m else f"{parent}_ft1"
 
 def fit_distributions(agent: str) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     """One multivariate Gaussian (mean, covariance) per specification, fitted on the counterexamples."""
     names = list(SEARCH_RANGES)
-    paths = list((EXPERIMENTS_DIR / agent).glob("seed_*/*/*.csv"))
+    paths = [p for a in lineage(agent) for p in (EXPERIMENTS_DIR / a).glob("*/*.csv")]
     df = pd.concat(pd.read_csv(p).assign(spec=p.stem) for p in paths)
     cex = df[df["robustness"] < 0]
 
@@ -61,4 +73,4 @@ def finetune_ppo(parent: str, name: str, timesteps=FINETUNE_TIMESTEPS,
 
 if __name__ == "__main__":
     for parent in AGENTS:
-        finetune_ppo(parent=parent, name=f"{parent}_ft1")
+        finetune_ppo(parent=parent, name=f"{next_name(parent)}")
