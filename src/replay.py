@@ -1,68 +1,64 @@
-import csv
-import sys
+"""
+Replay of one simulation of a falsification result (settings in the REPLAY section of config).
 
-import numpy as np
+usage: python -m src.replay
+"""
+import csv
+
 import staliro.specifications.rtamt as st_rtamt
 from staliro import Trace as StaliroTrace
 
-from src.agent import PPOAgent
-from src.config import (PROJECT_ROOT, AGENTS_DIR, EXPERIMENTS_DIR, REPLAY_SEED, REPLAY_OPTIMIZER,
-                        REPLAY_SPECIFICATION, REPLAY_AGENT, REPLAY_RUN, REPLAY_ITERATION)
-from src.falsification import COLUMN_MAP, format_params, SEARCH_RANGES, SPECIFICATIONS
+from src.agent import load_ppo
+from src.config import (EXPERIMENTS_DIR, REPLAY_AGENT_ID, REPLAY_ITERATION, REPLAY_OPTIMIZER,
+                        REPLAY_PILOT_ID, REPLAY_SEED, REPLAY_SPEC, SEARCH_RANGES,
+                        SPECIFICATIONS, ppo_name)
+from src.falsification import COLUMN_MAP, format_params
 from src.simulation import simulate
 
 
-if __name__ == "__main__":
-    if REPLAY_RUN is not None and REPLAY_ITERATION is not None:
-        replay_simulation(REPLAY_AGENT, REPLAY_SEED, REPLAY_OPTIMIZER,
-                          list(SPECIFICATIONS)[REPLAY_SPECIFICATION], REPLAY_RUN, REPLAY_ITERATION)
-        raise SystemExit
-    # usage: python -m src.replay <seed> <optimizer> <spec>
-    # e.g.:  python -m src.replay 1 dual_annealing LANDING_TIME
-    seed, optimizer_name = REPLAY_SEED, REPLAY_OPTIMIZER
-    spec_name = list(SPECIFICATIONS)[REPLAY_SPECIFICATION]
-
-    with open(
-        EXPERIMENTS_DIR / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
-    ) as f:
+def find_simulation(agent_name: str, seed, optimizer_name: str, spec_name: str,
+                    iteration: tuple[int, int] | None = None) -> dict:
+    """Row of the CSV: the worst simulation, or the given (run, iteration)."""
+    path = EXPERIMENTS_DIR / agent_name / f"seed_{seed}" / optimizer_name / f"{spec_name}.csv"
+    with open(path) as f:
         rows = list(csv.DictReader(f))
+    if iteration is None:
+        return min(rows, key=lambda r: float(r["robustness"]))
+    run, it = iteration
+    return next(r for r in rows if int(r["run"]) == run and int(r["iteration"]) == it)
 
-    worst = min(rows, key=lambda r: float(r["robustness"]))
-    worst_params = {k: float(worst[k]) for k in SEARCH_RANGES}
-    n_same = sum(
-        np.isclose(float(r["robustness"]), float(worst["robustness"])) for r in rows
-    )
 
-    # re-run the same simulation (no window) to inspect the trace
-    agent = PPOAgent()
-    sim = simulate(agent=agent, **worst_params)
+def replay(row: dict, spec_name: str, pilot_name: str) -> None:
+    """Re-run the simulation of `row` with agent `pilot_name`, print a report, then show it."""
+    params = {k: float(row[k]) for k in SEARCH_RANGES}
+    agent = load_ppo(pilot_name)
+
+    sim = simulate(agent=agent, **params)
     trace = StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
-    robustness = (
-        st_rtamt.parse_dense(SPECIFICATIONS[spec_name], COLUMN_MAP)
-        .evaluate(trace)
-        .value
-    )
+    robustness = st_rtamt.parse_dense(SPECIFICATIONS[spec_name], COLUMN_MAP).evaluate(trace).value
 
-    legs = sim.states[:, 8:10]
-    left, right = legs[:, 0] > 0.5, legs[:, 1] > 0.5
-    y, vx, vy = sim.states[-1, 1], sim.states[-1, 2], sim.states[-1, 3]
+    legs = sim.states[:, [COLUMN_MAP["left_leg"], COLUMN_MAP["right_leg"]]] > 0.5
+    y, vx, vy = (sim.states[-1, COLUMN_MAP[k]] for k in ("y", "vx", "vy"))
 
-    print(f"\n=== REPLAY {spec_name} | {optimizer_name} | seed {seed} ===")
-    print(
-        f"\trobustezza (csv)     = {float(worst['robustness']):.3f}  "
-        f"({n_same}/{len(rows)} simulazioni con lo stesso valore)"
-    )
-    print(f"\trobustezza (replay)  = {robustness:.3f}")
-    print(f"\tparametri = \n{format_params(worst_params)}")
-    print(f"\tcategoria = {sim.classify_outcome()}")
-    print(
-        f"\tdurata    = {sim.times[-1]:.2f} s  "
-        f"(terminated={sim.terminated}, truncated={sim.truncated}, ultima reward={sim.rewards[-1]:.0f})"
-    )
-    print(
-        f"\tgambe a terra (step): sinistra={left.sum()}, destra={right.sum()}, entrambe={(left & right).sum()}"
-    )
-    print(f"\tstato finale: y={y:.3f}, vx={vx:.3f}, vy={vy:.3f}")
+    print(f"\trun {row['run']} | iteration {row['iteration']}")
+    print(f"\tspecification       = {SPECIFICATIONS[spec_name]}")
+    print(f"\trobustness (csv)    = {float(row['robustness']):.3f}")
+    print(f"\trobustness (replay) = {robustness:.3f}   (flown by {pilot_name})")
+    print(f"\tparameters = \n{format_params(params)}")
+    print(f"\tcategory  = {sim.classify_outcome()}")
+    print(f"\tduration  = {sim.times[-1]:.2f} s  (terminated={sim.terminated}, truncated={sim.truncated})")
+    print(f"\tlegs down (steps): left={legs[:, 0].sum()}, right={legs[:, 1].sum()}, "
+          f"both={(legs[:, 0] & legs[:, 1]).sum()}")
+    print(f"\tfinal state: y={y:.3f}, vx={vx:.3f}, vy={vy:.3f}")
 
-    # then watch it
-    simulate(agent=agent, render_mode="human", **worst_params)
+    simulate(agent=agent, render_mode="human", **params)
+
+
+if __name__ == "__main__":
+    agent_name = ppo_name(REPLAY_AGENT_ID)
+    pilot_name = ppo_name(REPLAY_PILOT_ID) if REPLAY_PILOT_ID is not None else agent_name
+    spec_name = list(SPECIFICATIONS)[REPLAY_SPEC]
+
+    row = find_simulation(agent_name, REPLAY_SEED, REPLAY_OPTIMIZER, spec_name, REPLAY_ITERATION)
+    print(f"\n=== REPLAY {agent_name} | {spec_name} | {REPLAY_OPTIMIZER} | seed {REPLAY_SEED} ===")
+    replay(row, spec_name, pilot_name)
