@@ -8,25 +8,13 @@ from staliro.models import Result as ModelResult
 from staliro import BlackboxInputs, TestOptions, blackbox, staliro
 
 from src.agent import PPOAgent
-from src.config import (MAX_STEPS, PROJECT_ROOT, SEED, SEEDS, RUNS, ITERATIONS,
-                        OPTIMIZERS, SPECIFICATIONS, TEST_SPECS, AGENTS, AGENTS_DIR)
+from src.config import *
 from src.simulation import DT, STATE_NAMES, simulate
 
 agent = PPOAgent()
 
-params = {
-    "wind_power": (0, 10.0),
-    "gravity": (-11.9, -5.0),
-    "turbulence_power": (0.0, 2.0),
-    "initial_fx": (-300, 300),
-    "initial_fy": (-300, 300),
-}
-
 time_range = (0.0, MAX_STEPS * DT)
 COLUMN_MAP = {name: i for i, name in enumerate(STATE_NAMES)}
-
-
-stl_specifications = SPECIFICATIONS
 
 
 @blackbox(step_size=DT)
@@ -54,7 +42,7 @@ def falsify(
     iterations: int = 300,
     seed: int = SEED,
 ):
-    specification = rtamt.parse_dense(stl_specifications[spec_name], COLUMN_MAP)
+    specification = rtamt.parse_dense(SPECIFICATIONS[spec_name], COLUMN_MAP)
 
     if optimizer_name == "dual_annealing":
         optimizer = optimizers.DualAnnealing()
@@ -66,7 +54,7 @@ def falsify(
         runs=runs,
         iterations=iterations,
         tspan=time_range,
-        static_inputs=params,
+        static_inputs=SEARCH_RANGES,
         seed=seed,
     )
     return staliro(lunar_lander_model, specification, optimizer, options)
@@ -80,11 +68,11 @@ def save_results(results, spec_name: str, optimizer_name: str, seed: int, agent_
     with open(path, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(
-            ["run", "iteration", *params.keys(), "robustness", "category", "time"]
+            ["run", "iteration", *SEARCH_RANGES.keys(), "robustness", "category", "time"]
         )
         for r, run in enumerate(results):
             for i, ev in enumerate(run.evaluations):
-                values = [ev.inputs.static[k] for k in params]
+                values = [ev.inputs.static[k] for k in SEARCH_RANGES]
                 writer.writerow(
                     [
                         r,
@@ -101,7 +89,7 @@ def save_results(results, spec_name: str, optimizer_name: str, seed: int, agent_
 def format_params(static) -> str:
     """Rounded values + position within the search range (0% = min, 100% = max)."""
     lines = []
-    for k, (low, high) in params.items():
+    for k, (low, high) in SEARCH_RANGES.items():
         v = float(static[k])
         pct = 100 * (v - low) / (high - low)
         lines.append(f"\t\t{k:<17} = {v:8.2f} in ({low}, {high})")
@@ -123,8 +111,8 @@ def summarize(results, spec_name: str, optimizer_name: str):
 
 
 if __name__ == "__main__":
-    names = list(stl_specifications)
-    for agent_name in AGENTS:
+    names = list(SPECIFICATIONS)
+    for agent_name in FALSIFY_AGENTS:
         agent = PPOAgent(AGENTS_DIR / agent_name / "model")   # replaces the global agent
         for seed in SEEDS:
             for spec_name in (names[i] for i in TEST_SPECS):
