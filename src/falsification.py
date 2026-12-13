@@ -7,11 +7,14 @@ import staliro.specifications.rtamt as rtamt
 from staliro.models import Result as ModelResult
 from staliro import BlackboxInputs, TestOptions, blackbox, staliro
 
+from tqdm import tqdm
+
 from src.agent import load_ppo
 from src.config import *
 from src.simulation import DT, STATE_NAMES, simulate
 
-agent = None   # set in __main__ for each agent in AGENTS
+agent = None   # agent under test (set by falsify_agent)
+_pbar = None   # progress bar, advanced at every simulation
 
 time_range = (0.0, MAX_STEPS * DT)
 COLUMN_MAP = {name: i for i, name in enumerate(STATE_NAMES)}
@@ -27,7 +30,8 @@ def lunar_lander_model(inputs: BlackboxInputs) -> ModelResult[list[float], dict]
         initial_fx=inputs.static["initial_fx"],
         initial_fy=inputs.static["initial_fy"],
     )
-    # CHANGED: return the trace + the failure category
+    if _pbar is not None:
+        _pbar.update(1)
     return ModelResult(
         times=sim.times.tolist(),
         states=sim.states.tolist(),
@@ -60,29 +64,23 @@ def falsify(
     return staliro(lunar_lander_model, specification, optimizer, options)
 
 
-def save_results(results, spec_name: str, optimizer_name: str, seed: int, agent_name: str) -> Path:
-    out_dir = EXPERIMENTS_DIR / agent_name / f"seed_{seed}" / optimizer_name
+def save_results(results_by_seed: dict, spec_name: str, optimizer_name: str, agent_name: str) -> Path:
+    """experiments/<agent>/<optimizer>/<spec>.csv, one row per simulation of every seed."""
+    out_dir = EXPERIMENTS_DIR / agent_name / optimizer_name
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{spec_name}.csv"
 
     with open(path, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(
-            ["run", "iteration", *SEARCH_RANGES.keys(), "robustness", "category", "time"]
+            ["seed", "run", "iteration", *SEARCH_RANGES.keys(), "robustness", "category", "time"]
         )
-        for r, run in enumerate(results):
-            for i, ev in enumerate(run.evaluations):
-                values = [ev.inputs.static[k] for k in SEARCH_RANGES]
-                writer.writerow(
-                    [
-                        r,
-                        i,
-                        *values,
-                        ev.cost,
-                        ev.extra.model["category"],
-                        ev.extra.model["time"],
-                    ]
-                )
+        for seed, results in results_by_seed.items():
+            for r, run in enumerate(results):
+                for i, ev in enumerate(run.evaluations):
+                    values = [ev.inputs.static[k] for k in SEARCH_RANGES]
+                    writer.writerow([seed, r, i, *values, ev.cost,
+                                     ev.extra.model["category"], ev.extra.model["time"]])
     return path
 
 
@@ -110,14 +108,34 @@ def summarize(results, spec_name: str, optimizer_name: str):
         )
 
 
+def falsify_agent(agent_name: str) -> None:
+    """Falsify one agent on every optimizer x specification x seed, with a progress bar."""
+    global agent, _pbar
+    agent = load_ppo(agent_name)
+    names = [list(SPECIFICATIONS)[i] for i in TEST_SPECS]
+    total = len(OPTIMIZERS) * len(names) * len(OPTIMIZER_SEEDS) * RUNS * ITERATIONS
+    _pbar = tqdm(total=total, desc=agent_name, unit="sim")
+
+    for optimizer_name in OPTIMIZERS:
+        for spec_name in names:
+            results_by_seed = {}
+            for seed in OPTIMIZER_SEEDS:
+                _pbar.set_postfix_str(f"{optimizer_name} | {spec_name} | seed {seed}")
+                results_by_seed[seed] = falsify(spec_name, optimizer_name, runs=RUNS,
+                                                iterations=ITERATIONS, seed=seed)
+            save_results(results_by_seed, spec_name, optimizer_name, agent_name)
+
+            # one short line per (optimizer, spec), printed above the bar
+            evals = [e for res in results_by_seed.values() for run in res for e in run.evaluations]
+            n_falsified = sum(any(e.cost < 0 for run in res for e in run.evaluations)
+                              for res in results_by_seed.values())
+            tqdm.write(f"{agent_name} | {optimizer_name:<14} | {spec_name:<16} "
+                       f"falsified in {n_falsified}/{len(results_by_seed)} seeds, "
+                       f"min robustness {min(e.cost for e in evals):.3f}")
+    _pbar.close()
+    _pbar = None
+
+
 if __name__ == "__main__":
-    names = list(SPECIFICATIONS)
     for agent_name in AGENTS:
-        agent = load_ppo(agent_name)   # replaces the global agent
-        for seed in OPTIMIZER_SEEDS:
-            for spec_name in (names[i] for i in TEST_SPECS):
-                for optimizer_name in OPTIMIZERS:
-                    results = falsify(spec_name, optimizer_name, runs=RUNS,
-                                      iterations=ITERATIONS, seed=seed)
-                    summarize(results, spec_name, optimizer_name)
-                    save_results(results, spec_name, optimizer_name, seed, agent_name)
+        falsify_agent(agent_name)
