@@ -4,12 +4,32 @@ import numpy as np
 from src.agent import load_ppo
 from src.config import AGENTS
 from src.simulation import STATE_NAMES, simulate
+import staliro.specifications.rtamt as rtamt
+from staliro import Trace as StaliroTrace
+from src.config import SPECIFICATIONS
+from src.falsification import COLUMN_MAP
 
 NOMINAL = dict(wind_power=0.0, gravity=-10.0, turbulence_power=0.0, initial_fx=0.0, initial_fy=0.0)
-ENV_SEEDS = range(1, 21)     # 20 different terrains / episodes per agent
+ENV_SEEDS = range(1, 500)     # 20 different terrains / episodes per agent
 MARGIN = 1.5
 c = {name: i for i, name in enumerate(STATE_NAMES)}
 
+def check_nominal() -> None:
+    """Robustness of every specification in nominal conditions: should be > 0 everywhere."""
+    specs = {name: rtamt.parse_dense(f, COLUMN_MAP) for name, f in SPECIFICATIONS.items()}
+    for agent in AGENTS:
+        robs = {name: [] for name in specs}
+        for seed in ENV_SEEDS:
+            sim = simulate(agent=load_ppo(agent), seed=seed, **NOMINAL)
+            trace = StaliroTrace(times=sim.times.tolist(), states=sim.states.tolist())
+            for name, spec in specs.items():
+                robs[name].append(spec.evaluate(trace).value)
+
+        print(f"\n=== {agent}: nominal conditions, {len(ENV_SEEDS)} episodes ===")
+        for name, values in robs.items():
+            n_bad = sum(v < 0 for v in values)
+            print(f"\t{name:<16} min robustness {min(values):7.3f}   "
+                  f"{'OK' if n_bad == 0 else f'VIOLATED in {n_bad}/{len(values)}'}")
 
 def worst_values(s: np.ndarray) -> dict[str, float]:
     """Worst value of each signal that appears in a specification threshold."""
@@ -33,5 +53,6 @@ if __name__ == "__main__":
     print(f"{len(rows)} nominal episodes ({AGENTS})\n")
     print(f"{'signal':<38}{'worst':>9}{'suggested':>12}")
     for key in rows[0]:
-        worst = max(r[key] for r in rows)
+        worst = np.percentile([r[key] for r in rows], 99)
         print(f"{key:<38}{worst:9.3f}{worst * MARGIN:12.3f}")
+    check_nominal()
