@@ -8,8 +8,8 @@ from staliro.models import Result as ModelResult
 from staliro import BlackboxInputs, TestOptions, blackbox, staliro
 
 from src.agent import PPOAgent
-from src.config import (MAX_STEPS, PROJECT_ROOT, EXPERIMENTS_DIR, SEED, SEEDS, RUNS, ITERATIONS,
-                        OPTIMIZERS, SPECIFICATIONS, TEST_SPECS)
+from src.config import (MAX_STEPS, PROJECT_ROOT, SEED, SEEDS, RUNS, ITERATIONS,
+                        OPTIMIZERS, SPECIFICATIONS, TEST_SPECS, AGENTS, AGENTS_DIR)
 from src.simulation import DT, STATE_NAMES, simulate
 
 agent = PPOAgent()
@@ -72,8 +72,8 @@ def falsify(
     return staliro(lunar_lander_model, specification, optimizer, options)
 
 
-def save_results(results, spec_name: str, optimizer_name: str, seed: int) -> Path:
-    out_dir = EXPERIMENTS_DIR / f"seed_{seed}" / optimizer_name
+def save_results(results, spec_name: str, optimizer_name: str, seed: int, agent_name: str) -> Path:
+    out_dir = PROJECT_ROOT / "experiments" / agent_name / f"seed_{seed}" / optimizer_name
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{spec_name}.csv"
 
@@ -124,10 +124,12 @@ def summarize(results, spec_name: str, optimizer_name: str):
 
 if __name__ == "__main__":
     names = list(stl_specifications)
-    for seed in SEEDS:
-        for spec_name in (names[i] for i in TEST_SPECS):
-            for optimizer_name in OPTIMIZERS:
-                results = falsify(spec_name, optimizer_name, runs=RUNS,
-                                  iterations=ITERATIONS, seed=seed)
-                summarize(results, spec_name, optimizer_name)
-                save_results(results, spec_name, optimizer_name, seed)
+    for agent_name in AGENTS:
+        agent = PPOAgent(AGENTS_DIR / agent_name / "model")   # replaces the global agent
+        for seed in SEEDS:
+            for spec_name in (names[i] for i in TEST_SPECS):
+                for optimizer_name in OPTIMIZERS:
+                    results = falsify(spec_name, optimizer_name, runs=RUNS,
+                                      iterations=ITERATIONS, seed=seed)
+                    summarize(results, spec_name, optimizer_name)
+                    save_results(results, spec_name, optimizer_name, seed, agent_name)

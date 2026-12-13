@@ -17,9 +17,9 @@ EXPERIMENTS_DIR = PROJECT_ROOT / "experiments" / AGENT
 PLOTS_DIR = PROJECT_ROOT / "plots" / AGENT
 
 
-SEEDS = (42,)
-RUNS = 1
-ITERATIONS = 100
+SEEDS = (42, 67, 2048, 402, 13, 28)
+RUNS = 5
+ITERATIONS = 250
 OPTIMIZERS = ("dual_annealing", "uniform_random")
 
 REPLAY_SEED = SEEDS[0]
@@ -27,24 +27,14 @@ REPLAY_OPTIMIZER = OPTIMIZERS[0]
 REPLAY_SPECIFICATION = 2
 
 SPECIFICATIONS = {
-    # 0
-    "LANDING_TIME": "always (t < 5) and eventually ((left_leg > 0.5) and (right_leg > 0.5))",
-    # 1
-    "LANDING_TIME2": "eventually[0:10] always ((abs(x) < 0.2) and (abs(y) < 0.2))",
-    # 2
-    "MAX_TILT": "always (abs(angle) < 0.52)",
-    # 3
-    "STABLE_TILT": "always ((abs(angle) > 0.2) -> eventually[0:2] (abs(angle) < 0.2))",
-    # 4
-    "LANDING_FLAT": "always ((y<0.2) -> (abs(angle) < 0.26))",
-    # 5
-    "VELOCITY_LAND": "always ((y < 0.2) -> (abs(vy) < 0.5))",
-    # 6
-    "LANDING_PLACE": "eventually always (((left_leg > 0.5) and (right_leg > 0.5)) -> (abs(x) < 0.2))",
-    # 7
-    "MAX_ACC": "eventually[0:1] always ((y>0.1) -> (abs(ax) < 5) and (abs(ay) < 15))",
-    # 8
-    "SOFT_LANDING": "always ((y<0.1) -> (ay < 10))",
+    "0_LANDING_TIME": "eventually[0:7] always ((left_leg > 0.5) and (right_leg > 0.5))",
+    "1_LANDING_PLACE": "eventually[0:10] always (((left_leg > 0.5) and (right_leg > 0.5)) -> (abs(x) < 0.2))",
+    "2_LANDING_FLAT": "always ((y<0.2) -> (abs(angle) < 0.26))",
+    "3_SOFT_LANDING": "always ((y<0.1) -> (ay < 10))",
+    "4_VELOCITY_LAND": "always ((y < 0.2) -> (abs(vy) < 0.5))",
+    "5_STABLE_TILT": "always ((abs(angle) > 0.2) -> eventually[0:2] (abs(angle) < 0.2))",
+    "6_MAX_TILT": "always (abs(angle) < 0.52)",
+    "7_MAX_ACC": "eventually[0:1] always ((y>0.1) -> (abs(ax) < 5) and (abs(ay) < 15))",
 }
 
-TEST_SPECS = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+TEST_SPECS = [0, 1, 2, 3, 4, 5, 6, 7]
