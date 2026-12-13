@@ -2,7 +2,7 @@
 Fine-tuning of trained agents on the conditions found by the falsifier.
 
 usage: python -m src.finetune
-fine-tunes every agent in FINETUNE_AGENTS (config) and saves it as agents/<agent>_ft1/
+fine-tunes every agent in AGENTS (config) and saves it as agents/<agent>_ft1/
 """
 import json
 
@@ -12,15 +12,15 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.env_util import make_vec_env
 
 from src.agent import PPOAgent
-from src.config import (FINETUNE_AGENTS, AGENTS_DIR, FINETUNE_TIMESTEPS, P_ADVERSARIAL,
-                        PROJECT_ROOT, SEARCH_RANGES, TRAIN_SEEDS)
+from src.config import (AGENTS, AGENTS_DIR, EXPERIMENTS_DIR, FINETUNE_TIMESTEPS, P_ADVERSARIAL,
+                        SEARCH_RANGES, SEED)
 from src.environment import AdversarialEnv
 
 
 def fit_distributions(agent: str) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     """One multivariate Gaussian (mean, covariance) per specification, fitted on the counterexamples."""
     names = list(SEARCH_RANGES)
-    paths = list((PROJECT_ROOT / "experiments" / agent).glob("seed_*/*/*.csv"))
+    paths = list((EXPERIMENTS_DIR / agent).glob("seed_*/*/*.csv"))
     df = pd.concat(pd.read_csv(p).assign(spec=p.stem) for p in paths)
     cex = df[df["robustness"] < 0]
 
@@ -37,7 +37,7 @@ def fit_distributions(agent: str) -> dict[str, tuple[np.ndarray, np.ndarray]]:
 
 
 def finetune_ppo(parent: str, name: str, timesteps=FINETUNE_TIMESTEPS,
-                 p_adversarial=P_ADVERSARIAL, train_seed=TRAIN_SEEDS[0], n_envs=16) -> PPOAgent:
+                 p_adversarial=P_ADVERSARIAL, train_seed=SEED, n_envs=16) -> PPOAgent:
     """Continue training agents/<parent> on nominal + falsifying conditions."""
     distributions = fit_distributions(parent)
     env = make_vec_env(AdversarialEnv, n_envs=n_envs, seed=train_seed,
@@ -60,5 +60,5 @@ def finetune_ppo(parent: str, name: str, timesteps=FINETUNE_TIMESTEPS,
 
 
 if __name__ == "__main__":
-    for parent in FINETUNE_AGENTS:
+    for parent in AGENTS:
         finetune_ppo(parent=parent, name=f"{parent}_ft1")

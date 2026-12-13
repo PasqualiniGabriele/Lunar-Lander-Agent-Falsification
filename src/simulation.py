@@ -142,13 +142,14 @@ def simulate(
 
 
 if __name__ == "__main__":
-    from src.agent import PPOAgent
+    from src.agent import load_ppo
+    from src.config import AGENTS
 
     trace = simulate(
         wind_power=0,
         gravity=-10.0,
         turbulence_power=0,
-        agent=PPOAgent(),
+        agent=load_ppo(AGENTS[0]),
         render_mode="human",
         initial_fx=0,
         initial_fy=0,

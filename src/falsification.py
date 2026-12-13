@@ -7,11 +7,11 @@ import staliro.specifications.rtamt as rtamt
 from staliro.models import Result as ModelResult
 from staliro import BlackboxInputs, TestOptions, blackbox, staliro
 
-from src.agent import PPOAgent
+from src.agent import load_ppo
 from src.config import *
 from src.simulation import DT, STATE_NAMES, simulate
 
-agent = PPOAgent()
+agent = None   # set in __main__ for each agent in AGENTS
 
 time_range = (0.0, MAX_STEPS * DT)
 COLUMN_MAP = {name: i for i, name in enumerate(STATE_NAMES)}
@@ -61,7 +61,7 @@ def falsify(
 
 
 def save_results(results, spec_name: str, optimizer_name: str, seed: int, agent_name: str) -> Path:
-    out_dir = PROJECT_ROOT / "experiments" / agent_name / f"seed_{seed}" / optimizer_name
+    out_dir = EXPERIMENTS_DIR / agent_name / f"seed_{seed}" / optimizer_name
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{spec_name}.csv"
 
@@ -112,9 +112,9 @@ def summarize(results, spec_name: str, optimizer_name: str):
 
 if __name__ == "__main__":
     names = list(SPECIFICATIONS)
-    for agent_name in FALSIFY_AGENTS:
-        agent = PPOAgent(AGENTS_DIR / agent_name / "model")   # replaces the global agent
-        for seed in SEEDS:
+    for agent_name in AGENTS:
+        agent = load_ppo(agent_name)   # replaces the global agent
+        for seed in OPTIMIZER_SEEDS:
             for spec_name in (names[i] for i in TEST_SPECS):
                 for optimizer_name in OPTIMIZERS:
                     results = falsify(spec_name, optimizer_name, runs=RUNS,

@@ -2,14 +2,19 @@
 Analysis of the falsification results.
 
 usage: python -m src.analysis
-reads:  experiments/<AGENT>/seed_*/<optimizer>/<SPEC>.csv
-writes: experiments/<AGENT>/summary.csv, plots/<AGENT>/*.png
+for every agent in AGENTS (config):
+reads:  experiments/<agent>/seed_*/<optimizer>/<SPEC>.csv
+writes: experiments/<agent>/summary.csv, plots/<agent>/*.png
 """
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from src.config import EXPERIMENTS_DIR, PLOTS_DIR
+from src.config import AGENTS, EXPERIMENTS_DIR, PLOTS_DIR
+
+# folders of the agent being analysed (set in __main__)
+experiments_dir = EXPERIMENTS_DIR
+plots_dir = PLOTS_DIR
 
 
 OPT_COLORS = {"dual_annealing": "tab:blue", "uniform_random": "tab:orange"}
@@ -21,14 +26,14 @@ ATTEMPT = ["specification", "optimizer", "seed", "run"]   # one falsification at
 def load_all() -> tuple[pd.DataFrame, list[str]]:
     """All simulations from all CSVs, plus the list of environmental parameters."""
     frames = []
-    for path in sorted(EXPERIMENTS_DIR.glob("seed_*/*/*.csv")):
+    for path in sorted(experiments_dir.glob("seed_*/*/*.csv")):
         df = pd.read_csv(path)
         df["optimizer"] = path.parent.name
         df["specification"] = path.stem
         df["seed"] = path.parent.parent.name.removeprefix("seed_")
         frames.append(df)
     if not frames:
-        raise SystemExit(f"No results found in {EXPERIMENTS_DIR}")
+        raise SystemExit(f"No results found in {experiments_dir}")
 
     df = pd.concat(frames, ignore_index=True)
     cols = list(df.columns)
@@ -53,13 +58,13 @@ def save_summary(df: pd.DataFrame, params: list[str]) -> None:
             "failure_category": worst["category"],
         })
     summary = pd.DataFrame(rows)
-    summary.to_csv(EXPERIMENTS_DIR / "summary.csv", index=False)
+    summary.to_csv(experiments_dir / "summary.csv", index=False)
 
 
 def save_plot(name: str) -> None:
-    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+    plots_dir.mkdir(parents=True, exist_ok=True)
     plt.tight_layout()
-    plt.savefig(PLOTS_DIR / f"{name}.png", dpi=150)
+    plt.savefig(plots_dir / f"{name}.png", dpi=150)
     plt.close()
 
 
@@ -143,15 +148,18 @@ def plot_outcome_categories(df: pd.DataFrame) -> None:
 
 
 if __name__ == "__main__":
-    df, params = load_all()
+    for agent_name in AGENTS:
+        experiments_dir = EXPERIMENTS_DIR / agent_name
+        plots_dir = PLOTS_DIR / agent_name
+        df, params = load_all()
 
-    save_summary(df, params)
+        save_summary(df, params)
 
-    plot_falsification_rate(df)
-    plot_sims_to_first_counterexample(df)
-    plot_convergence(df)
-    plot_counterexample_conditions(df, params)
-    plot_correlation(df, params)
-    plot_outcome_categories(df)
+        plot_falsification_rate(df)
+        plot_sims_to_first_counterexample(df)
+        plot_convergence(df)
+        plot_counterexample_conditions(df, params)
+        plot_correlation(df, params)
+        plot_outcome_categories(df)
 
-    print(f"plots saved to {PLOTS_DIR}")
+        print(f"{agent_name}: summary in {experiments_dir}, plots in {plots_dir}")

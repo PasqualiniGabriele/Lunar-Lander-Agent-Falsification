@@ -1,13 +1,13 @@
 from src.environment import LunarLanderEnvironment
-from src.agent import RandomAgent, HumanAgent, DQNAgent, PPOAgent
-from src.config import SEED
+from src.agent import RandomAgent, HumanAgent, DQNAgent, PPOAgent, load_ppo
+from src.config import AGENTS, SEED
 
 # Create environment
 # PPO/Random/Human -> continuous=True ; DQN -> continuous=False
 env = LunarLanderEnvironment(seed=SEED, continuous=True, max_steps=10000, render_mode="human")
 
 # Create agent
-agent = PPOAgent()  # percorso preso da src/config.py
+agent = load_ppo(AGENTS[0])  # first agent of AGENT_IDS in config
 
 # Reset environment
 obs, info = env.reset()
