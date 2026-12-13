@@ -64,7 +64,10 @@ class AdversarialEnv(LunarLanderEnvironment):
 
     def __init__(self, distributions, ranges, p_adversarial=0.5, **kwargs):
         super().__init__(**kwargs)
-        self.distributions = distributions    # list of (mean, cov), one per specification
+        self.distributions = distributions    # list of (centers, cov, n_counterexamples), one per specification
+        weights = np.array([d[2] for d in distributions], dtype=float)
+        # specifications with more counterexamples are picked more often
+        self.spec_probs = weights / weights.sum() if len(weights) else None
         self.ranges = ranges                  # {param: (low, high)}
         self.p_adversarial = p_adversarial
         self.rng = np.random.default_rng(self.default_seed)
@@ -75,9 +78,10 @@ class AdversarialEnv(LunarLanderEnvironment):
         u = cast(LunarLander, self.env.unwrapped)
 
         if self.distributions and self.rng.random() < self.p_adversarial:
-            ran_distro = self.rng.integers(len(self.distributions))
-            mean, cov = self.distributions[ran_distro]
-            sample = self.rng.multivariate_normal(mean, cov)
+            spec_index = self.rng.choice(len(self.distributions), p=self.spec_probs)
+            centers, cov, _ = self.distributions[spec_index]
+            center = centers[self.rng.integers(len(centers))]
+            sample = self.rng.multivariate_normal(center, cov)
             p = {k: float(np.clip(v, *self.ranges[k])) for k, v in zip(self.ranges, sample)}
             u.wind_power, u.turbulence_power, u.gravity = p["wind_power"], p["turbulence_power"], p["gravity"]
             self.initial_force = (p["initial_fx"], p["initial_fy"])

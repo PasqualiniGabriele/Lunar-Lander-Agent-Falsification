@@ -46,6 +46,8 @@ FINETUNE_TIMESTEPS = 500_000      # finetune.py: creates ppo_s<id>_ft1
 P_ADVERSARIAL = 0.5               # share of fine-tuning episodes with falsifying conditions
 FINETUNE_ROUNDS = 2               # main.py: ppo_s<id> -> _ft1 -> _ft2
 OVERWRITE = False                 # main.py: False = skip agents / results that already exist
+KDE_THRESHOLD = 30          # fewer random counterexamples than this -> KDE, otherwise Gaussian
+KDE_BANDWIDTH = 0.05        # KDE noise, as a fraction of each search range
 
 # =============================================================================
 # SIMULATION
