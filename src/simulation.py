@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from enum import StrEnum
 
 import numpy as np
 
@@ -25,12 +26,19 @@ STATE_NAMES = [
 ]
 
 # Failure categories (as defined in the assignment)
-CRASH = "crash"
-DRIFT_AWAY = "drift_away"  # left the screen
-HOVERING = "hovering"  # time limit reached without landing
-LANDED_IN = "landed between flags"  # no physical failure
-LANDED_OUT = "landed out of flags"
-FAILURE_CATEGORIES = [CRASH, DRIFT_AWAY, HOVERING, LANDED_IN, LANDED_OUT]
+class FailureCategory(StrEnum):
+    """How an episode ended. StrEnum: each member is also its string value (used in the CSVs)."""
+    LANDED_IN = "landed between flags"    # no physical failure
+    LANDED_OUT = "landed out of flags"
+    CRASH = "crash"                       # lander body touched the ground
+    DRIFT_AWAY = "drift_away"             # left the screen
+    HOVERING = "hovering"                 # time limit reached without landing
+
+
+# short names, used by classify_outcome
+LANDED_IN, LANDED_OUT = FailureCategory.LANDED_IN, FailureCategory.LANDED_OUT
+CRASH, DRIFT_AWAY, HOVERING = FailureCategory.CRASH, FailureCategory.DRIFT_AWAY, FailureCategory.HOVERING
+FAILURE_CATEGORIES = list(FailureCategory)
 
 
 @dataclass
