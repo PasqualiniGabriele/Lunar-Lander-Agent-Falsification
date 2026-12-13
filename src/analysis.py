@@ -259,4 +259,7 @@ def plot_gaussian_fit(agent: str) -> None:
 
 if __name__ == "__main__":
     df = load_results()
+    plot_counterexamples_per_version(df)
+    for agent in AGENTS:
+        plot_gaussian_fit(agent)
     plot_optimizer_comparison(df)
