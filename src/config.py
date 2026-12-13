@@ -7,6 +7,7 @@ from pathlib import Path
 # id 1 -> agents/ppo_s1   |   id "1_ft1" -> agents/ppo_s1_ft1
 AGENT_IDS = (1, 2)
 OVERWRITE = True                 # main.py: False = skip agents / results that already exist
+
 # =============================================================================
 # FALSIFICATION
 # =============================================================================
@@ -19,7 +20,7 @@ SEARCH_RANGES = {
     "initial_fy": (-300.0, 300.0),
 }
 OPTIMIZERS = ("dual_annealing", "uniform_random")
-OPTIMIZER_SEEDS = (1, 2, 3, 4, 5)    # repetitions; full set: (13, 28, 42, 67, 402, 2048)
+OPTIMIZER_SEEDS = (13, 28, 42, 67, 402, 2048)    # repetitions; full set: (13, 28, 42, 67, 402, 2048)
 RUNS = 1
 ITERATIONS = 100
 
@@ -42,10 +43,10 @@ TEST_SPECS = [0, 1, 2, 3, 4, 5, 6, 7, 8]   # indices of the specifications to fa
 # =============================================================================
 # TRAINING / FINE-TUNING
 # =============================================================================
+FINETUNE_ROUNDS = 1               # main.py: ppo_s<id> -> _ft1 -> _ft2
 TRAIN_TIMESTEPS = 1_000_000       # training.py: new agent ppo_s<id>, trained with seed <id>
 FINETUNE_TIMESTEPS = 500_000      # finetune.py: creates ppo_s<id>_ft1
 P_ADVERSARIAL = 0.5               # share of fine-tuning episodes with falsifying conditions
-FINETUNE_ROUNDS = 3               # main.py: ppo_s<id> -> _ft1 -> _ft2
 KDE_THRESHOLD = 30          # fewer random counterexamples than this -> KDE, otherwise Gaussian
 KDE_BANDWIDTH = 0.05        # KDE noise, as a fraction of each search range
 
@@ -76,8 +77,8 @@ AGENTS = [ppo_name(i) for i in AGENT_IDS]
 # REPLAY  (python -m src.replay)
 # =============================================================================
 # the worst simulation of this falsification result...
-REPLAY_AGENT_ID = "2_ft3"
-REPLAY_SEED = 40267                 # optimizer seed (None = worst over all seeds)
+REPLAY_AGENT_ID = 1
+REPLAY_SEED = None                 # optimizer seed (None = worst over all seeds)
 REPLAY_OPTIMIZER = "dual_annealing"
 REPLAY_SPEC = 0                     # index in SPECIFICATIONS
 REPLAY_ITERATION = None             # (run, iteration) to replay that simulation instead of the worst
