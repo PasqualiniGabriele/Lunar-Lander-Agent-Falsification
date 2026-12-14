@@ -1,0 +1,11 @@
+{
+  "algo": "PPO",
+  "parent": "ppo_s1",
+  "train_seed": 42,
+  "timesteps": 500000,
+  "p_adversarial": 0.5,
+  "counterexamples_per_spec": {
+    "1_LANDING_PLACE": 4,
+    "5_STABLE_TILT": 2
+  }
+}

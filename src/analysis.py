@@ -3,7 +3,7 @@ Analysis of the falsification results, one plot at a time.
 
 usage:  python -m src.analysis
 reads:  experiments/ppo_s<seed>[_ft<k>]/<optimizer>/<SPEC>.csv
-writes: plots/analysis/*.png
+writes: plots/*.png
 """
 import re
 
@@ -19,7 +19,7 @@ from src.config import AGENTS, SEARCH_RANGES
 from src.finetune import fit_distributions, lineage
 from src.simulation import FailureCategory
 
-OUT_DIR = PLOTS_DIR / "analysis"
+OUT_DIR = PLOTS_DIR
 
 # blue, purple, green: validated to stay distinguishable for colour-blind readers too
 SEED_COLORS = {1: "#1b64be", 2: "#b07be8", 3: "#008a17"}
