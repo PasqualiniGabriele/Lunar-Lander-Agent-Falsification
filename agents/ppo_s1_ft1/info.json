@@ -5,7 +5,8 @@
   "timesteps": 500000,
   "p_adversarial": 0.5,
   "counterexamples_per_spec": {
-    "1_LANDING_PLACE": 4,
-    "5_STABLE_TILT": 2
+    "1_LANDING_PLACE": 6,
+    "5_STABLE_TILT": 14,
+    "7_MAX_ACC": 2
   }
 }

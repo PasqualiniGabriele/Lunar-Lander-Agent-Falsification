@@ -1,0 +1,17 @@
+{
+  "algo": "PPO",
+  "parent": "ppo_s1007",
+  "train_seed": 42,
+  "timesteps": 500000,
+  "p_adversarial": 0.5,
+  "counterexamples_per_spec": {
+    "0_LANDING_TIME": 30,
+    "1_LANDING_PLACE": 21,
+    "2_LANDING_FLAT": 13,
+    "3_LANDING_SOFT": 4,
+    "4_LANDING_SLOW": 74,
+    "5_STABLE_TILT": 27,
+    "6_MAX_TILT": 13,
+    "7_MAX_ACC": 11
+  }
+}

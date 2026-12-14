@@ -5,12 +5,11 @@
   "timesteps": 500000,
   "p_adversarial": 0.5,
   "counterexamples_per_spec": {
-    "0_LANDING_TIME": 7,
-    "1_LANDING_PLACE": 141,
-    "2_LANDING_FLAT": 148,
-    "3_LANDING_SOFT": 1,
-    "5_STABLE_TILT": 93,
-    "6_MAX_TILT": 148,
-    "7_MAX_ACC": 97
+    "0_LANDING_TIME": 17,
+    "1_LANDING_PLACE": 242,
+    "2_LANDING_FLAT": 234,
+    "3_LANDING_SOFT": 11,
+    "6_MAX_TILT": 234,
+    "7_MAX_ACC": 170
   }
 }

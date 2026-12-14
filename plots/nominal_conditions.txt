@@ -1,0 +1,21 @@
+=== ppo_s1: nominal conditions, 499 episodes ===
+	0_LANDING_TIME   min robustness   0.090   OK
+	1_LANDING_PLACE  min robustness   0.105   OK
+	2_LANDING_FLAT   min robustness   0.200   OK
+	3_LANDING_SOFT   min robustness   5.505   OK
+	4_LANDING_SLOW   min robustness   0.132   OK
+	5_STABLE_TILT    min robustness   0.085   OK
+	6_MAX_TILT       min robustness   0.200   OK
+	7_MAX_ACC        min robustness   0.096   OK
+	8_STAY_IN_AREA   min robustness   0.805   OK
+
+=== ppo_s2: nominal conditions, 499 episodes ===
+	0_LANDING_TIME   min robustness  -0.049   VIOLATED in 3/499
+	1_LANDING_PLACE  min robustness  -0.039   VIOLATED in 11/499
+	2_LANDING_FLAT   min robustness  -0.143   VIOLATED in 3/499
+	3_LANDING_SOFT   min robustness  -0.150   VIOLATED in 4/499
+	4_LANDING_SLOW   min robustness   0.130   OK
+	5_STABLE_TILT    min robustness   0.071   OK
+	6_MAX_TILT       min robustness  -0.391   VIOLATED in 3/499
+	7_MAX_ACC        min robustness   0.016   OK
+	8_STAY_IN_AREA   min robustness   0.661   OK
