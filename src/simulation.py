@@ -21,8 +21,7 @@ STATE_NAMES = [
     "angle",
     "angular_velocity",
     "left_leg",
-    "right_leg",
-    "t"
+    "right_leg"
 ]
 
 # Failure categories (as defined in the assignment)
