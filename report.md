@@ -10,11 +10,11 @@ Reinforcement learning (RL) involves training an agent to take actions in a dyna
 
 ![rl_cycle.png](images/diagrams/rl_cycle.png)
 
-One of the most famous toy environments for playing with RL is Lunar Lander, available on [Gymnasium](https://gymnasium.farama.org/environments/box2d/lunar_lander/), where a little rocket has to learn how to land properly on the moon, with 2 flags delimiting a sort of goal area, called the landing pad. The "good behaviour" that is rewarded can be summarized as "landing on the pad". The agent will obtain a higher score for landing even near the flags and a punishment for "bad behaviors", such as crashing or drifting away. 
+One of the most famous toy environments for playing with RL is Lunar Lander, available on [Gymnasium](https://gymnasium.farama.org/environments/box2d/lunar_lander/), where a little rocket has to learn how to land properly on the moon, with 2 flags delimiting a sort of goal area, called the landing pad. The "good behaviour" that is rewarded can be summarized as "landing on the pad". The agent will obtain a higher score for landing even near the flags and a punishment for "bad behaviours", such as crashing or drifting away. 
 
 However, the reward score that the agent sees is just a number, which ultimately hides any reason behind it. The designer of an RL system therefore has limited control over what is actually learned and what is avoided. Many wrong behaviours can appear as good scores. That's where **falsification** comes in handy.
 
-Falsification is a technique where the designer of an AI system can define, using formal methods, what these "good behaviours" or "bad behaviors" are, explicitly as specifications. The verification tools can then simulate the agent on many different adversary environments and check statistically when these specifications are violated. The tool chosen for this project was the Python library [PSY-TaLiRo](https://psy-taliro.readthedocs.io/latest/).
+Falsification is a technique where the designer of an AI system can define, using formal methods, what these "good behaviours" or "bad behaviours" are, explicitly as specifications. The verification tools can then simulate the agent on many different adversary environments and check statistically when these specifications are violated. The tool chosen for this project was the Python library [PSY-TaLiRo](https://psy-taliro.readthedocs.io/latest/).
 
 PSY-TaLiRo allows agent testing by searching with an optimizer for a counterexample that falsifies the properties given at configuration. Since the Lunar Lander is a continuous problem and the agent is an RL system, the logic chosen for writing the specifications is STL (Signal Temporal Logic), which allows for more complex definition of conditions using real time intervals.
 
@@ -35,9 +35,7 @@ The aim of this project was, therefore, to falsify a Lunar Lander agent in order
 
 The Lunar Lander environment is a bi-dimensional space, where the terrain is formed of randomly generated hills and it presents a landing pad in the center surrounded by two flags. The pad is always at coordinates (0, 0) with 0.4 width. The agent spawns in the coordinate (0, 1.5), which is on the top center.
 
-The environment is characterised by different properties, such as gravity, wind power, turbulence and initial force.
-
-<u>Forse da aggiungere i valori di default di queste proprietà</u>
+The environment is characterised by different properties, such as: **gravity**, **wind power**, **turbulence** and **initial force**.
 
 ### The agent
 
@@ -76,12 +74,12 @@ It was decided to classify the final outcome of the trace to better understand t
 * `LANDED_IN`: the lander landed between the flags, so `abs(x)` $< 0.2$
 * `LANDED_OUT`: the lander landed out of the flags.
 * `CRASH`: the lander's body touched the ground, which is checked by `reward` $\leq -100$
-* `DRIFT_AWAY`: the lander flew out of the screen, if `x` $< 1.0$
+* `DRIFT_AWAY`: the lander flew out of the screen, if `abs(x)` $\geq 1.0$
 * `HOVERING`: the lander was still floating, after the time limit.
 
 ## Training
 
-The algorithm chosen for the agent is a Neural Network trained with the PPO algorithm, using `stable_baseline3`.
+The algorithm chosen for the agent is a Neural Network trained with the PPO algorithm, using `stable_baselines3`.
 
 Two agents were trained, using two different training seeds (`1` and `2`). This choice was made to understand how much the falsification of the specifications was related to random chance in training, and how much instead it was caused by actual difficult environments.
 
@@ -89,10 +87,10 @@ Two agents were trained, using two different training seeds (`1` and `2`). This 
 
 The **reward function** used was the standard from `LunarLander-v3`, which is calculated directly from the environment considering these characteristics of the lander:
 
-* Shaping → reward for being close to the pad, being slow and straight; penality otherwise.
+* Shaping → reward for being close to the pad, being slow and straight; penalty otherwise.
 * Legs → reward for each leg touching the ground.
-* Fuel → higher penality for main engine usage.
-* Ending → large penality for crashing or drifting away; large reward for landing.
+* Fuel → higher penalty for main engine usage.
+* Ending → large penalty for crashing or drifting away; large reward for landing.
 
 ### Configuration
 
@@ -100,7 +98,7 @@ For the training, it was decided to fix the environmental parameters to 0, and g
 
 In the first experiments, the initial push was kept as the default, that is a random push in a random direction. This showed a better performing agent that was more difficult to falsify.
 
-However, it was then chosen to fix the initial force to 0. Even if this determined less performing agents during falsification, it seemed to be a more consistent choice with the assignement. In fact, this way, the agent is trained in a perfect and simple environment, without perturbation and needs to prove its value in the perturbed environment.
+However, it was then chosen to fix the initial force to 0. Even if this determined less performing agents during falsification, it seemed to be a more consistent choice with the assignment. In fact, this way, the agent is trained in a perfect and simple environment, without perturbation and needs to prove its value in the perturbed environment.
 
 ## Specifications
 
@@ -134,11 +132,11 @@ $c_L, c_R$: leg contact (true when `left_leg`/`right_leg` > 0.5); $\theta$: angl
 
 ##### Calibration
 
-The threshold quantities for the specification were calibrated by observing the behaviour of the agent in standard conditions. Computationally this was accomplished by looking at the worst case, the 90-th percentile over 500 different simulation, and multiplying it by a margin of 1.5.
+The threshold quantities for the specification were calibrated by observing the behaviour of the agent in standard conditions. Computationally this was accomplished by looking at the worst case, the 99th percentile over 500 simulations, multiplied by a margin of 1.5.
 
 ##### Nominal conditions
 
-Furthermore, to check if the specifications were too strict or too loose, the agents were tested on nominal conditions to verify the specifications. The results demonstrated a complete pass by agent 1, with very few examples for agent 2.
+Furthermore, to check if the specifications were too strict or too loose, the agents were tested on nominal conditions to verify the specifications. The results demonstrated a complete pass by agent 1, with very few violations for agent 2.
 
 | Specification   | Agent 1 | Agent 2 |
 | --------------- | ------: | ------: |
@@ -158,7 +156,7 @@ The specifications were fed into PSY-TaLiRo, in order to obtain counterexamples 
 
 ##### Setup
 
-Firstly, an episode was wrapped as a blackbox: the function takes as input the agent and the perturbed environmental paramenters, and outputs the trace of simulated agent on the environment.
+Firstly, an episode was wrapped as a blackbox: the function takes as input the agent and the perturbed environmental parameters, and outputs the trace of simulated agent on the environment.
 
 The search space for the environmental parameters was defined as:
 
@@ -171,7 +169,7 @@ The environment seed was always fixed, so that every simulation was deterministi
 
 The robustness of the specification is then computed by PSY-TaLiRo using RTAMT. A negative value represented a falsified specification. The module depends on the difference of the actual states values with respect to the threshold quantities.
 
-As optimizers for the minimisation of the robustness over the search space, Dual Annealing and Random Sampling were tested and compared. Both used a budget of 100 iterations over 2 runs and 6 optimizer random seeds.
+As optimizers for the minimisation of the robustness over the search space, Dual Annealing and Random Sampling were tested and compared. Both used a budget of 100 iterations over 6 runs.
 
 Each evaluation is then saved as a `.csv` file.
 
@@ -192,13 +190,11 @@ The process to compute the distributions changed depending on how many counterex
 * 30 or more: a multivariate Gaussian, fitted on the counterexamples, to take into account the correlations between parameters.
 * Fewer than 30: a counterexample is drawn at random and Gaussian noise (5% of each parameter range) is added.
 
-## Analysis
+## Conclusions
 
 ### Dual annealing VS Random Sampling
 
-Firstly the two optimisers were compared.
-
-In the first graph, for each specification, the number of falsifications over all runs was considered. This showed that the only properties candidates to be robust were Landing Slow and Stay In Area.
+Firstly the two optimisers were compared. In the first graph, for each specification, the number of falsifications over all runs was considered. This showed that the only properties candidates to be robust were Landing Slow and Stay In Area.
 
 This also showed immediately a lower performance of the agent 2 over most specifications, indicating that the training phase is a strong bias for the falsification. The only specification falsified more by agent 1 was Stable Tilt. This could suggest that agent 1 tilts during flying, more than agent 2, and this could be the reason of its success.
 
@@ -209,9 +205,9 @@ Furthermore, there is not much evidence that Dual Annealing finds more falsifica
 
 ![4_convergence.png](images/analysis/4_convergence.png)
 
-### Effect of finetuning
+### Effect of fine-tuning
 
-The effect of fine-tuning, as can be seen from the first graph, appears to improve the agent performance only if the agent found a larger number of counter examples. This could be motivated by the fact that, by having less counter examples to be trained on, agent 1 was exposed less to adversary environments or very specific and not telling counterexamples. However, this remains an open question.
+The effect of fine-tuning, as can be seen from the first graph, appears to improve the agent performance only if the agent found a larger number of counterexamples. This could be motivated by the fact that, by having less counterexamples to be trained on, agent 1 was exposed less to adversary environments or very specific and not telling counterexamples. However, this remains an open question.
 
 ![0_counterexamples_per_version.png](images/analysis/0_counterexamples_per_version.png)
 
@@ -222,4 +218,3 @@ This is confirmed by the pie chart, where more bad behaviours were found after f
 The best improvement specifically was found for Max Tilt and Landing Flat specifications.
 
 ![1_counterexamples_change.png](images/analysis/1_counterexamples_change.png)
-
