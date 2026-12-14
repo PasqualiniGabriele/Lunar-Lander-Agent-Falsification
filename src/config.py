@@ -61,7 +61,7 @@ MAX_STEPS = 1000  # episode time limit (1000 steps = 20 s)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 AGENTS_DIR = PROJECT_ROOT / "agents"
 EXPERIMENTS_DIR = PROJECT_ROOT / "experiments"
-PLOTS_DIR = PROJECT_ROOT / "plots"
+IMAGE = PROJECT_ROOT / "images"
 DQN_PATH = AGENTS_DIR / "dqn" / "model"
 
 

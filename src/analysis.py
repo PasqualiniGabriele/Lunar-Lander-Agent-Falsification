@@ -15,7 +15,7 @@ import pandas as pd
 from src.config import EXPERIMENTS_DIR, PLOTS_DIR, SEARCH_RANGES
 from src.simulation import FailureCategory
 
-OUT_DIR = PLOTS_DIR
+OUT_DIR = PLOTS_DIR / "analysis"
 
 # blue, purple, green: validated to stay distinguishable for colour-blind readers too
 SEED_COLORS = {1: "#1b64be", 2: "#b07be8", 3: "#008a17"}
