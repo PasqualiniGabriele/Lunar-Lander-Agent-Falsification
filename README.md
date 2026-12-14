@@ -1,3 +1,4 @@
+![LunarLander Simulation](plots/gifs/ppo_s2_1_LANDING_PLACE_dual_annealing.gif)
 # Lunar-Lander-Agent-Falsification
 
 Project for the *Safe and Verified Artificial Intelligence* course: falsification of agents on Gymnasium's Lunar Lander with PSY-TaLiRo and STL specifications.
