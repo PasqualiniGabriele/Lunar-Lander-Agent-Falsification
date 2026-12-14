@@ -125,6 +125,7 @@ def simulate(
     seed: int = SEED,
     max_steps: int = MAX_STEPS,
     render_mode: str | None = None,
+    frames: list | None = None,   
 ) -> Trace:
     if initial_fx is None and initial_fy is None:
         initial_force = None  # spinta casuale originale
@@ -144,6 +145,8 @@ def simulate(
     )
 
     obs, _ = env.reset()
+    if frames is not None:
+        frames.append(env.render())
     states, actions, rewards = [with_true_leg_contacts(env, obs)], [], []
     terminated = truncated = False
 
@@ -151,6 +154,8 @@ def simulate(
         action = agent.operate(obs)
         obs, reward, terminated, truncated, _ = env.step(action)
         states.append(with_true_leg_contacts(env, obs))
+        if frames is not None:
+            frames.append(env.render())
         if render_mode == "human":
             draw_state(states[-1], (len(states) - 1) * DT)
         actions.append(action)
