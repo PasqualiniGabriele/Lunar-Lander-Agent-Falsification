@@ -5,8 +5,8 @@ from pathlib import Path
 #          analysis, evaluate)
 # =============================================================================
 # id 1 -> agents/ppo_s1   |   id "1_ft1" -> agents/ppo_s1_ft1
-AGENT_IDS = (1, 2)
-OVERWRITE = True                 # main.py: False = skip agents / results that already exist
+AGENT_IDS = (1,2)
+OVERWRITE = False                 # main.py: False = skip agents / results that already exist
 
 # =============================================================================
 # FALSIFICATION
@@ -33,12 +33,12 @@ SPECIFICATIONS = {
     "2_LANDING_FLAT": "always ((y < 0.2) -> (abs(angle) < 0.39))",
     "3_LANDING_SOFT": "always ((y < 0.1) -> (ay < 8.5))",
     "4_LANDING_SLOW": "always ((y < 0.2) -> (abs(vy) < 0.51))",
-    "5_STABLE_TILT": "always ((abs(angle) > 0.2) -> eventually[0:2] (abs(angle) < 0.2))",
+    "5_STABLE_TILT": "always (((y > 0.2) and (abs(angle) > 0.15)) -> eventually[0:1.5] (abs(angle) < 0.15))",
     "6_MAX_TILT": "always (abs(angle) < 0.39)",
     "7_MAX_ACC": "eventually[0:1] always ((y > 0.1) -> ((abs(ax) < 1.12) and (abs(ay) < 1.70)))",
     "8_STAY_IN_AREA": "always (abs(x) < 0.9)",
 }
-TEST_SPECS = [0, 1, 2, 3, 4, 5, 6, 7, 8]   # indices of the specifications to falsify
+TEST_SPECS = [5]   # indices of the specifications to falsify
 
 # =============================================================================
 # TRAINING / FINE-TUNING
@@ -80,7 +80,7 @@ AGENTS = [ppo_name(i) for i in AGENT_IDS]
 REPLAY_AGENT_ID = 1
 REPLAY_SEED = None                 # optimizer seed (None = worst over all seeds)
 REPLAY_OPTIMIZER = "dual_annealing"
-REPLAY_SPEC = 0                     # index in SPECIFICATIONS
+REPLAY_SPEC = 5                   # index in SPECIFICATIONS
 REPLAY_ITERATION = None             # (run, iteration) to replay that simulation instead of the worst
 
 # ...flown by this agent (None = the same agent), e.g. "1_ft1"
