@@ -1,0 +1,275 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=1pt,topsep=3pt}
+
+\title{Falsification of Lunar Lander}
+\author{Gabriele Pasqualele, Anna Guccione}
+\date{December 14, 2026}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+Reinforcement learning (RL) involves training an agent to take actions in a dynamic environment in order to maximize a reward signal. The tricky part in building this type of system is the design of a proper reward function, that is supposed to favor ``good behaviour'' (Figure~\ref{fig:rl}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{images/diagrams/rl_cycle.png}
+  \caption{The reinforcement learning cycle.}
+  \label{fig:rl}
+\end{figure}
+
+One of the most famous toy environments for playing with RL is Lunar Lander, available on \href{https://gymnasium.farama.org/environments/box2d/lunar_lander/}{Gymnasium}, where a little rocket has to learn how to land properly on the moon, with 2 flags delimiting a sort of goal area, called the landing pad. The ``good behaviour'' that is rewarded can be summarized as ``landing on the pad''. The agent will obtain a higher score for landing even near the flags and a punishment for ``bad behaviours'', such as crashing or drifting away.
+
+However, the reward score that the agent sees is just a number, which ultimately hides any reason behind it. The designer of an RL system therefore has limited control over what is actually learned and what is avoided. Many wrong behaviours can appear as good scores. That's where \textbf{falsification} comes in handy.
+
+Falsification is a technique where the designer of an AI system can define, using formal methods, what these ``good behaviours'' or ``bad behaviours'' are, explicitly as specifications. The verification tools can then simulate the agent on many different adversary environments and check statistically when these specifications are violated. The tool chosen for this project was the Python library \href{https://psy-taliro.readthedocs.io/latest/}{PSY-TaLiRo}.
+
+PSY-TaLiRo allows agent testing by searching with an optimizer for a counterexample that falsifies the properties given at configuration. Since the Lunar Lander is a continuous problem and the agent is an RL system, the logic chosen for writing the specifications is STL (Signal Temporal Logic), which allows for more complex definition of conditions using real time intervals.
+
+The verifier then, for each specification, modifies the environmental parameters (which and how much depends on the optimizer chosen) and checks the trace (the sequence of states) of the agent. The output of this verification is the robustness: a measure of ``how much'' the specification was violated or respected. A negative value means a counterexample was found.
+
+The aim of this project was, therefore, to falsify a Lunar Lander agent in order to see which types of ``bad behaviours'' were learned in the training process. The work was structured into multiple phases:
+\begin{itemize}
+  \item configuration of the Lunar Lander environment;
+  \item training of two Lunar Lander agents, using different seeds;
+  \item formulation of the STL specifications;
+  \item falsification of the agent;
+  \item fine-tuning based on the counterexamples found;
+  \item analysis of the results.
+\end{itemize}
+
+\section{Lunar Lander}
+
+\subsection{The environment}
+
+The Lunar Lander environment is a bi-dimensional space, where the terrain is formed of randomly generated hills and it presents a landing pad in the center surrounded by two flags. The pad is always at coordinates $(0, 0)$ with $0.4$ width. The agent spawns in the coordinate $(0, 1.5)$, which is on the top center.
+
+The environment is characterised by different properties, such as: \textbf{gravity}, \textbf{wind power}, \textbf{turbulence} and \textbf{initial force}.
+
+\subsection{The agent}
+
+\subsubsection*{Action space}
+
+The environment can be configured either in discrete or continuous mode, which determines the action space. In this project the continuous mode was selected, which allows the agent to regulate the power of the engine.
+
+The \textbf{action} is modeled as a vector of 2 values in $[-1, 1]$.
+\begin{itemize}
+  \item \textbf{main engine}: if $\leq 0$ it's turned off, otherwise it turns it on.
+  \item \textbf{lateral motors}: if $\leq -0.5$ turns on the left one, if $\geq 0.5$ turns on the right one, otherwise it's off.
+\end{itemize}
+Once the agent has selected the action, the environment takes it as input and returns an observation.
+
+\subsubsection*{Observation space}
+
+To decide which action to take, the agent gets as input the \textbf{observation}, which is composed of 8 quantities:
+\begin{itemize}
+  \item \texttt{x}, \texttt{y}, \texttt{vx}, \texttt{vy}, \texttt{angle}, \texttt{angular\_velocity}: the coordinates, velocity and angle properties of the lunar lander module;
+  \item \texttt{left\_leg}, \texttt{right\_leg}: boolean values that indicate the contact of each leg with the terrain.
+\end{itemize}
+
+\subsubsection*{States}
+
+As a modelling decision for the design of the specifications, in this project the \textbf{state} of the agent is not only composed of the observations, but also of two additional quantities:
+\begin{itemize}
+  \item \texttt{ax}, \texttt{ay}: the acceleration in both directions, computed using \texttt{vx}, \texttt{vy} and the time step.
+\end{itemize}
+
+\subsubsection*{Trace}
+
+The \textbf{trace} was defined as a Python class and is characterised by the \textbf{sequence of timestamps and states}. It also memorises the actions taken, the reward and the final outcome of the agent.
+
+\subsubsection*{Final outcomes}
+
+It was decided to classify the final outcome of the trace to better understand the ending of the simulations. There are 5 options.
+\begin{itemize}
+  \item \texttt{LANDED\_IN}: the lander landed between the flags, so $|x| < 0.2$.
+  \item \texttt{LANDED\_OUT}: the lander landed out of the flags.
+  \item \texttt{CRASH}: the lander's body touched the ground, which is checked by $\text{reward} \leq -100$.
+  \item \texttt{DRIFT\_AWAY}: the lander flew out of the screen, if $|x| \geq 1.0$.
+  \item \texttt{HOVERING}: the lander was still floating, after the time limit.
+\end{itemize}
+
+\section{Training}
+
+The algorithm chosen for the agent is a Neural Network trained with the PPO algorithm, using \texttt{stable\_baselines3}.
+
+Two agents were trained, using two different training seeds (\texttt{1} and \texttt{2}). This choice was made to understand how much the falsification of the specifications was related to random chance in training, and how much instead it was caused by actual difficult environments.
+
+\subsection{Reward function}
+
+The \textbf{reward function} used was the standard from \texttt{LunarLander-v3}, which is calculated directly from the environment considering these characteristics of the lander:
+\begin{itemize}
+  \item Shaping $\rightarrow$ reward for being close to the pad, being slow and straight; penalty otherwise.
+  \item Legs $\rightarrow$ reward for each leg touching the ground.
+  \item Fuel $\rightarrow$ higher penalty for main engine usage.
+  \item Ending $\rightarrow$ large penalty for crashing or drifting away; large reward for landing.
+\end{itemize}
+
+\subsection{Configuration}
+
+For the training, it was decided to fix the environmental parameters to 0, and gravity as $-10$.
+
+In the first experiments, the initial push was kept as the default, that is a random push in a random direction. This showed a better performing agent that was more difficult to falsify.
+
+However, it was then chosen to fix the initial force to 0. Even if this determined less performing agents during falsification, it seemed to be a more consistent choice with the assignment. In fact, this way, the agent is trained in a perfect and simple environment, without perturbation and needs to prove its value in the perturbed environment.
+
+\section{Specifications}
+
+It was decided to define 9 properties to be satisfied by the lander.
+\begin{itemize}
+  \item \textbf{Landing Time:} The lander needs to land within a certain time limit on the terrain and remain landed. The velocity constraint was added to discard the cases where the agent is crashing.
+  \item \textbf{Landing Place:} The lander can only land between the flags.
+  \item \textbf{Landing Flat:} If the lander is close to the terrain, it must not exceed a maximum inclination.
+  \item \textbf{Landing Soft:} If the lander is close to the terrain, it must not exceed a maximum vertical acceleration.
+  \item \textbf{Landing Slow:} If the lander is close to the terrain, it must not exceed a maximum vertical velocity.
+  \item \textbf{Stable tilt:} While flying, if a certain inclination is reached, it must recover within a certain time limit.
+  \item \textbf{Max tilt:} The lander must never exceed a certain inclination.
+  \item \textbf{Max acceleration:} Eventually, regardless of the initial push, it must not exceed a certain acceleration.
+  \item \textbf{Stay in area:} The lander must never drift away.
+\end{itemize}
+
+More formally, the specifications were defined in STL as follows.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{cll}
+    \toprule
+    ID & Name & STL formula \\
+    \midrule
+    0 & LANDING\_TIME  & $F_{[0,9.7]}\, G\, (c_L \wedge c_R \wedge |v_y| < 0.1)$ \\
+    1 & LANDING\_PLACE & $G\, ((c_L \wedge c_R) \rightarrow |x| < 0.2)$ \\
+    2 & LANDING\_FLAT  & $G\, (y < 0.2 \rightarrow |\theta| < 0.39)$ \\
+    3 & LANDING\_SOFT  & $G\, (y < 0.2 \rightarrow a_y < 6.7)$ \\
+    4 & LANDING\_SLOW  & $G\, (y < 0.2 \rightarrow |v_y| < 0.42)$ \\
+    5 & STABLE\_TILT   & $G\, ((y > 0.2 \wedge |\theta| > 0.15) \rightarrow F_{[0,1.5]}\, |\theta| < 0.15)$ \\
+    6 & MAX\_TILT      & $G\, (|\theta| < 0.39)$ \\
+    7 & MAX\_ACC       & $F_{[0,1]}\, G\, (y > 0.1 \rightarrow (|a_x| < 1.12 \wedge |a_y| < 1.70))$ \\
+    8 & STAY\_IN\_AREA & $G\, (|x| < 0.9)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+$c_L, c_R$: leg contact (true when \texttt{left\_leg}/\texttt{right\_leg} $> 0.5$); $\theta$: angle; time in seconds; $G$ without interval = over the whole episode.
+
+\paragraph{Calibration.}
+The threshold quantities for the specification were calibrated by observing the behaviour of the agent in standard conditions. Computationally this was accomplished by looking at the worst case, the 99th percentile over 500 simulations, multiplied by a margin of 1.5.
+
+\paragraph{Nominal conditions.}
+Furthermore, to check if the specifications were too strict or too loose, the agents were tested on nominal conditions to verify the specifications. The results demonstrated a complete pass by agent 1, with very few violations for agent 2.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrr}
+    \toprule
+    Specification & Agent 1 & Agent 2 \\
+    \midrule
+    0 LANDING TIME  & 0/500 & 3/500 \\
+    1 LANDING PLACE & 0/500 & 11/500 \\
+    2 LANDING FLAT  & 0/500 & 3/500 \\
+    3 LANDING SOFT  & 0/500 & 4/500 \\
+    4 LANDING SLOW  & 0/500 & 0/500 \\
+    5 STABLE TILT   & 0/500 & 0/500 \\
+    6 MAX TILT      & 0/500 & 3/500 \\
+    7 MAX ACC       & 0/500 & 0/500 \\
+    8 STAY IN AREA  & 0/500 & 0/500 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Falsification}
+
+The specifications were fed into PSY-TaLiRo, in order to obtain counterexamples that falsified them.
+
+\paragraph{Setup.}
+Firstly, an episode was wrapped as a blackbox: the function takes as input the agent and the perturbed environmental parameters, and outputs the trace of simulated agent on the environment.
+
+The search space for the environmental parameters was defined as:
+\begin{itemize}
+  \item gravity $[-11.9, -5]$,
+  \item wind power $[0, 10]$,
+  \item turbulence power $[0, 2]$,
+  \item initial push $(f_x, f_y) \in [-300, 300]^2$.
+\end{itemize}
+
+The environment seed was always fixed, so that every simulation was deterministic. The time limit for the simulation was 20 seconds, corresponding to 1000 steps of 1/50\,s each.
+
+The robustness of the specification is then computed by PSY-TaLiRo using RTAMT. A negative value represented a falsified specification. The module depends on the difference of the actual states values with respect to the threshold quantities.
+
+As optimizers for the minimisation of the robustness over the search space, Dual Annealing and Random Sampling were tested and compared. Both used a budget of 100 iterations over 6 runs.
+
+Each evaluation is then saved as a \texttt{.csv} file.
+
+\paragraph{Leg contact bug.}
+During the simulations, many false positives were found for the Landing Time. In fact, by replaying the simulations the lander was landing on the pad within the time limit, but the property was still being considered falsified. Upon further research, it was discovered that a bug in the update of the \texttt{right\_leg} and \texttt{left\_leg} boolean values happened when sliding upon the terrain tiles, causing the global property to not be satisfied.
+
+To solve this, these values were overwritten in the trace before feeding them to the blackbox episode, and are read directly from Box2D, such that they represented an actual contact with the terrain.
+
+\section{Fine-tuning}
+
+After the falsification, the counterexamples found by random sampling were collected and used to fine-tune both agents.
+
+A statistical distribution was computed for them, then during the re-training process, with 50\% probability the agent was trained over a simple and standard environment, otherwise an adversarial environment was extracted from the counterexample distribution. A specification is chosen with probability proportional to its number of counterexamples, and the parameters are sampled from its distribution and clipped to the search ranges.
+
+The process to compute the distributions changed depending on how many counterexamples were found for each specification.
+\begin{itemize}
+  \item 30 or more: a multivariate Gaussian, fitted on the counterexamples, to take into account the correlations between parameters.
+  \item Fewer than 30: a counterexample is drawn at random and Gaussian noise (5\% of each parameter range) is added.
+\end{itemize}
+
+\section{Conclusions}
+
+\subsection{Dual Annealing vs Random Sampling}
+
+Firstly the two optimisers were compared. Figure~\ref{fig:optimizers} shows, for each specification, the number of attempts that found a counterexample. This showed that the only properties candidates to be robust were Landing Slow and Stay In Area.
+
+This also showed immediately a lower performance of the agent 2 over most specifications, indicating that the training phase is a strong bias for the falsification. The only specification falsified more by agent 1 was Stable Tilt. This could suggest that agent 1 tilts during flying, more than agent 2, and this could be the reason of its success.
+
+Furthermore, there is not much evidence that Dual Annealing finds more falsifications with respect to random sampling. This is also confirmed by the convergence plot (Figure~\ref{fig:convergence}), that computes the mean of robustness for all agents and all runs, where the 2 lines almost always overlap. The only exception is Landing Time: this could be because counterexamples were more difficult to find in a smaller region of the search space.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{images/analysis/2_optimizer_comparison_base.png}
+  \caption{Attempts that found a counterexample, per specification and optimizer (base agents).}
+  \label{fig:optimizers}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{images/analysis/4_convergence.png}
+  \caption{Minimum robustness found so far, averaged over all attempts.}
+  \label{fig:convergence}
+\end{figure}
+
+\subsection{Effect of fine-tuning}
+
+The effect of fine-tuning, as can be seen in Figure~\ref{fig:versions}, appears to improve the agent performance only if the agent found a larger number of counterexamples. This could be motivated by the fact that, by having less counterexamples to be trained on, agent 1 was exposed less to adversary environments or very specific and not telling counterexamples. However, this remains an open question.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{images/analysis/0_counterexamples_per_version.png}
+  \caption{Total counterexamples found before and after fine-tuning.}
+  \label{fig:versions}
+\end{figure}
+
+This is confirmed by the final states (Figure~\ref{fig:states}), where more bad behaviours were found after fine-tuning for the first agent. On the other hand, agent 2 improved.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{images/analysis/3_final_states.png}
+  \caption{Final states over random environmental conditions.}
+  \label{fig:states}
+\end{figure}
+
+\end{document}

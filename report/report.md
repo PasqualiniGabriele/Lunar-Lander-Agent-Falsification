@@ -169,7 +169,7 @@ The environment seed was always fixed, so that every simulation was deterministi
 
 The robustness of the specification is then computed by PSY-TaLiRo using RTAMT. A negative value represented a falsified specification. The module depends on the difference of the actual states values with respect to the threshold quantities.
 
-As optimizers for the minimisation of the robustness over the search space, Dual Annealing and Random Sampling were tested and compared. Both used a budget of 100 iterations over 6 runs.
+As optimizers for the minimisation of the robustness over the search space, Dual Annealing and Random Sampling were tested and compared. Both used a budget of 100 iterations over 2 runs and 5 optimizer seeds.
 
 Each evaluation is then saved as a `.csv` file.
 
@@ -190,7 +190,7 @@ The process to compute the distributions changed depending on how many counterex
 * 30 or more: a multivariate Gaussian, fitted on the counterexamples, to take into account the correlations between parameters.
 * Fewer than 30: a counterexample is drawn at random and Gaussian noise (5% of each parameter range) is added.
 
-## Conclusions
+## Results
 
 ### Dual annealing VS Random Sampling
 
@@ -198,7 +198,7 @@ Firstly the two optimisers were compared. In the first graph, for each specifica
 
 This also showed immediately a lower performance of the agent 2 over most specifications, indicating that the training phase is a strong bias for the falsification. The only specification falsified more by agent 1 was Stable Tilt. This could suggest that agent 1 tilts during flying, more than agent 2, and this could be the reason of its success.
 
-Furthermore, there is not much evidence that Dual Annealing finds more falsifications with respect to random sampling. This is also confirmed by the convergence graph, that computes the mean of robustness for all agents and all runs, where the 2 lines almost always overlap. The only exception is Landing Time: this could be because counterexamples were more difficult to find in a smaller region of the search space.
+Overall, Dual Annealing found a counterexample in 41% of the attempts and random sampling in 37%. A similar result can be observed in the convergence graph, that computes the mean of robustness for all agents and all runs, where the 2 lines almost always overlap. The only exception is Landing Time: this could be because counterexamples were more difficult to find in a smaller region of the search space.
 
 
 ![2_optimizer_comparison_base.png](images/analysis/2_optimizer_comparison_base.png)
