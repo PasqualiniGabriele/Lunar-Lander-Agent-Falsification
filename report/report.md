@@ -1,6 +1,6 @@
 # Falsification of Lunar Lander
 
-**Authors:** Gabriele Pasqualele, Anna Guccione
+**Authors:** Gabriele Pasqualini, Anna Guccione
 
 **Last edit:** December 14, 2026
 
